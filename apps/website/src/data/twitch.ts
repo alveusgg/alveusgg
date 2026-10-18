@@ -1,4 +1,4 @@
-import { type CalendarEvent, type ChatAlertType } from "@alveusgg/database";
+import type { CalendarEvent, ChatAlertType } from "@alveusgg/database";
 
 export const scopeLabels = {
   // User
