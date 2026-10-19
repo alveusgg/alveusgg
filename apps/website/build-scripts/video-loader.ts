@@ -1,46 +1,46 @@
-import { exec as execAsync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
-  copyFile,
   mkdir,
   readFile,
-  readdir,
+  rename,
   stat,
   unlink,
+  utimes,
+  writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import ffmpeg from "@ffmpeg-installer/ffmpeg";
 import ffprobe from "@ffprobe-installer/ffprobe";
 import type * as FileType from "file-type";
-import {
-  type LoaderInterpolateOption,
-  getHashDigest,
-  interpolateName,
-} from "loader-utils";
-import type { LoaderContext as WebpackLoaderContext } from "webpack";
+import { getHashDigest, interpolateName } from "loader-utils";
 
-type VideoLoaderOptions = LoaderInterpolateOption & {
-  isServer: boolean;
-  assetPrefix: string;
+type VideoLoaderOptions = {
   quality?: string;
   isDevelopment: boolean;
 };
 
-type LoaderContext = WebpackLoaderContext<VideoLoaderOptions>;
+type LoaderContext = {
+  resourcePath: string;
+  resourceQuery?: string;
+  rootContext?: string;
+  addDependency: (path: string) => void;
+  getOptions: () => VideoLoaderOptions;
+  async: () => (error: Error | null, output?: string) => void;
+};
 
 type VideoLoaderContext = {
   context: LoaderContext;
   format: string;
   content: Buffer;
   cache: string;
-  isServer: boolean;
+  output: string;
 };
 
 type VideoLoaderOutput = {
   name: string;
-  content: Buffer | null;
+  content: Buffer;
   cached: boolean;
   skipped: boolean;
 };
@@ -48,9 +48,9 @@ type VideoLoaderOutput = {
 /**
  * Run a shell command
  */
-const exec = (command: string) =>
+const exec = (file: string, args: string[]) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
-    execAsync(command, (error, stdout, stderr) => {
+    execFile(file, args, (error, stdout, stderr) => {
       if (error) reject({ error, stdout, stderr });
       else resolve({ stdout, stderr });
     });
@@ -73,9 +73,17 @@ const cacheDir = "./.next/cache/video-loader";
  */
 const videoRaw = async (ctx: VideoLoaderContext) => {
   // Use ffprobe to get the height
-  const { stdout } = await exec(
-    `"${ffprobe.path}" -v error -select_streams v:0 -show_entries stream=height -of json "${ctx.context.resourcePath}"`,
-  );
+  const { stdout } = await exec(ffprobe.path, [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "stream=height",
+    "-of",
+    "json",
+    ctx.context.resourcePath,
+  ]);
   const { height } = (JSON.parse(stdout) as { streams: [{ height: number }] })
     .streams[0];
 
@@ -113,7 +121,7 @@ const scaleFilter = (width?: number, height?: number) => {
   const heightFilter = height
     ? Math.round(Number(height) / 2) * 2
     : "trunc(ow/a/2)*2";
-  return `-filter:v "scale=w=${widthFilter}:h=${heightFilter}"`;
+  return `scale=w=${widthFilter}:h=${heightFilter}`;
 };
 
 /**
@@ -125,7 +133,8 @@ const videoResized = async (
     extension,
     width,
     height,
-  }: { extension?: string; width?: number; height?: number },
+    fps,
+  }: { extension?: string; width?: number; height?: number; fps?: number },
   args: string[] = [],
   iargs: string[] = [],
 ): Promise<VideoLoaderOutput> => {
@@ -135,57 +144,60 @@ const videoResized = async (
   });
   const processedExtension = extension || originalExtension;
 
-  // Only process the video if we're on the client
-  // See `videoLoader` for context on why we don't emit files for the server
-  let resized = null;
-  let cached = false;
-  if (!ctx.isServer) {
-    // Determine the cache key
-    const cacheKey = getHashDigest(
-      Buffer.from(
-        [
-          "video-loader",
-          ctx.context.resourcePath,
-          width,
-          height,
-          ...args,
-          ...iargs,
-          getHashDigest(ctx.content, "sha1"),
-        ].join(":"),
-      ),
-      "sha1",
-    );
-    const cacheFile = `${ctx.cache}/${cacheKey}.${processedExtension}`;
-
-    // See if the cache exists
-    const cacheData = await readFile(cacheFile).catch(() => null);
-    if (cacheData) {
-      resized = cacheData;
-      cached = true;
-    } else {
-      // Get a temporary file that we're outputting to
-      const tmpFile = join(
-        tmpdir(),
-        `${randomBytes(16).toString("hex")}.${processedExtension}`,
-      );
-
-      // Determine the scale filter
-      const scale = width || height ? scaleFilter(width, height) : "";
-
-      // Use ffmpeg to change the size to what is requested
-      const command = [
-        `"${ffmpeg.path}"`,
-        ...iargs,
-        "-i",
-        `"${ctx.context.resourcePath}"`,
-        scale,
+  // Determine the cache key
+  const cacheKey = getHashDigest(
+    Buffer.from(
+      [
+        "video-loader",
+        ffmpeg.version,
+        width,
+        height,
+        fps,
         ...args,
-        "-n",
-        `"${tmpFile}"`,
-      ]
-        .filter(Boolean)
-        .join(" ");
-      await exec(command).catch(({ error, stdout, stderr }) => {
+        ...iargs,
+        getHashDigest(ctx.content, "sha1"),
+      ].join(":"),
+    ),
+    "sha1",
+  );
+  const cacheFile = `${ctx.cache}/${cacheKey}.${processedExtension}`;
+
+  // See if the cache exists
+  let resized;
+  let cached = false;
+  const cacheData = await readFile(cacheFile).catch(() => null);
+  if (cacheData) {
+    // Filesystems mounted with noatime do not record cache hits for pruning.
+    const { mtime } = await stat(cacheFile);
+    await utimes(cacheFile, new Date(), mtime);
+    resized = cacheData;
+    cached = true;
+  } else {
+    // Get a temporary file that we're outputting to
+    await mkdir(dirname(cacheFile), { recursive: true });
+    const tmpFile = join(
+      ctx.cache,
+      `${randomBytes(16).toString("hex")}.${processedExtension}`,
+    );
+
+    // Combine filters so the frame-rate filter doesn't replace scaling
+    const filters = [
+      width || height ? scaleFilter(width, height) : undefined,
+      fps ? `fps=${fps}` : undefined,
+    ].filter(Boolean);
+
+    // Use ffmpeg to change the size to what is requested
+    const command = [
+      ...iargs,
+      "-i",
+      ctx.context.resourcePath,
+      ...(filters.length ? ["-filter:v", filters.join(",")] : []),
+      ...args,
+      "-n",
+      tmpFile,
+    ];
+    try {
+      await exec(ffmpeg.path, command).catch(({ error, stdout, stderr }) => {
         console.error("ffmpeg command failed:", command);
         console.error("stdout:", stdout);
         console.error("stderr:", stderr);
@@ -195,32 +207,28 @@ const videoResized = async (
       // Read in the temporary file
       resized = await readFile(tmpFile);
 
-      // Move the temporary file to the cache
-      await mkdir(dirname(cacheFile), { recursive: true });
-      await copyFile(tmpFile, cacheFile);
-      await unlink(tmpFile);
+      // Move the complete temporary file to the cache atomically
+      await rename(tmpFile, cacheFile);
+    } finally {
+      await unlink(tmpFile).catch(() => {});
     }
   }
 
-  // Get the original name
-  const name = interpolateName(ctx.context, "[name]", {
+  // Apply dimensions and extension before inserting the original filename.
+  const format = ctx.format
+    .replace("[name]", `[name]-${width || ""}x${height || ""}`)
+    .replace("[ext]", processedExtension);
+  // Include processing settings and the ffmpeg version in the output hash
+  const interpolatedName = interpolateName(ctx.context, format, {
     context: ctx.context.rootContext,
+    content: Buffer.from(cacheKey),
   });
-
-  // Get the output name
-  // Use the input content hash, so it's consistent between server and client
-  const interpolatedName = interpolateName(ctx.context, ctx.format, {
-    context: ctx.context.rootContext,
-    content: ctx.content,
-  })
-    .replace(`${name}.`, `${name}-${width || ""}x${height || ""}.`)
-    .replace(`.${originalExtension}`, `.${processedExtension}`);
 
   return {
     name: interpolatedName,
     content: resized,
     cached,
-    skipped: ctx.isServer,
+    skipped: false,
   };
 };
 
@@ -244,7 +252,8 @@ const defaultTypes = {
       size: 720,
       type: "video/mp4",
       ext: "mp4",
-      args: ["-an", "-vcodec libx264", "-filter:v fps=30", "-b:v 1200k"],
+      fps: 30,
+      args: ["-an", "-vcodec", "libx264", "-b:v", "1200k"],
       iargs: [],
     },
   ],
@@ -254,7 +263,8 @@ const defaultTypes = {
       size: 540,
       type: "video/mp4",
       ext: "mp4",
-      args: ["-an", "-vcodec libx264", "-filter:v fps=24", "-b:v 800k"],
+      fps: 24,
+      args: ["-an", "-vcodec", "libx264", "-b:v", "800k"],
       iargs: [],
     },
   ],
@@ -264,15 +274,15 @@ const defaultTypes = {
       size: 720,
       type: "video/mp4",
       ext: "png",
-      args: ["-an", "-vframes 1"],
+      args: ["-an", "-vframes", "1"],
       iargs: [],
     },
     {
       size: 720,
       type: "video/webm",
       ext: "png",
-      args: ["-an", "-vframes 1"],
-      iargs: ["-vcodec libvpx-vp9"],
+      args: ["-an", "-vframes", "1"],
+      iargs: ["-vcodec", "libvpx-vp9"],
     },
   ],
 };
@@ -295,21 +305,21 @@ const videoLoader = async (
   console.log(`Processing video ${context.resourcePath} ...`);
 
   // Get the prefix for the output files
-  // Based on https://github.com/vercel/next.js/blob/888384c5e853ee5f9988b74b9085f1d6f80157a3/packages/next/src/build/webpack/loaders/next-image-loader/index.ts#L25
   const options = context.getOptions();
-  const base = `${options.assetPrefix}/_next`;
+  const base = "/videos";
 
   // Get the quality
   const quality = getQuality(options, context.resourceQuery) || "high";
-  if (!isQuality(quality)) throw new Error(`Invalid quality: ${quality}`);
+  if (!isQuality(quality) || quality === "poster")
+    throw new Error(`Invalid quality: ${quality}`);
 
   // Create the context and objects to track the files
   const ctx = {
     context,
-    format: "/static/media/[name].[hash:8].[ext]",
+    format: "[name].[hash:10].[ext]",
     content,
-    isServer: options.isServer,
-    cache: cacheDir,
+    cache: join(context.rootContext || process.cwd(), cacheDir),
+    output: join(context.rootContext || process.cwd(), "public/videos"),
   };
   const files: VideoLoaderOutput[] = [];
   type Source = { src: string; size: number; type: string };
@@ -331,7 +341,7 @@ const videoLoader = async (
       posterOpts.iargs,
     );
     files.push(poster);
-    obj.poster = `${base}${poster.name}`;
+    obj.poster = `${base}/${encodeURIComponent(poster.name)}`;
   } else {
     console.warn(
       ` ... ${context.resourcePath} no poster options for ${raw.type}`,
@@ -344,16 +354,16 @@ const videoLoader = async (
       ({ type }) => type === raw.type,
     );
     if (resizeOpts.length) {
-      for (const { size, type, ext, args, iargs } of resizeOpts) {
+      for (const { size, type, ext, fps, args, iargs } of resizeOpts) {
         const video = await videoResized(
           ctx,
-          { height: size, extension: ext },
+          { height: size, extension: ext, fps },
           args,
           iargs,
         );
         files.push(video);
         obj.sources.push({
-          src: `${base}${video.name}`,
+          src: `${base}/${encodeURIComponent(video.name)}`,
           size,
           type,
         });
@@ -369,20 +379,30 @@ const videoLoader = async (
   if (!obj.sources.length) {
     files.push(raw);
     obj.sources.push({
-      src: `${base}${raw.name}`,
+      src: `${base}/${encodeURIComponent(raw.name)}`,
       size: raw.height,
       type: raw.type,
     });
   }
 
-  // Emit the files
-  // Based on https://github.com/vercel/next.js/blob/888384c5e853ee5f9988b74b9085f1d6f80157a3/packages/next/src/build/webpack/loaders/next-image-loader/index.ts#L66-L74
-  // We don't emit for the server as videos are considered traceable and this breaks things (see https://github.com/vercel/next.js/pull/41554/files)
-  if (!options.isServer) {
-    files.forEach(
-      ({ name, content }) => content && context.emitFile(name, content),
-    );
-  }
+  // Turbopack cannot emit assets from loaders, so serve them from public/videos.
+  // Publish complete files atomically because server/client loaders can overlap.
+  await Promise.all(
+    files.map(async ({ name, content }) => {
+      const file = join(ctx.output, name);
+      // A restored Turbopack cache may outlive these generated files.
+      context.addDependency(file);
+      if (await stat(file).catch(() => null)) return;
+      await mkdir(dirname(file), { recursive: true });
+      const tmpFile = `${file}.${randomBytes(16).toString("hex")}.tmp`;
+      try {
+        await writeFile(tmpFile, content);
+        await rename(tmpFile, file);
+      } finally {
+        await unlink(tmpFile).catch(() => {});
+      }
+    }),
+  );
 
   // Collect stats on cache/skipped files
   const stats = files.reduce(
@@ -419,8 +439,7 @@ const queueProcess = async () => {
   while (queue.length) {
     const [context, content, { resolve, reject }] = queue.shift()!;
     try {
-      const res = await videoLoader(context, content);
-      resolve(res);
+      resolve(await videoLoader(context, content));
     } catch (e) {
       reject(e);
     }
@@ -448,25 +467,6 @@ const queueVideo = async (context: LoaderContext, content: Buffer) => {
   return promise;
 };
 
-/**
- * Webpack hook to clean up old cache files
- */
-const cacheCleanup = async () => {
-  // Get all files in the cache dir
-  const cacheFiles = await readdir(cacheDir, { withFileTypes: true })
-    .then((file) => file.filter((f) => f.isFile()).map((f) => f.name))
-    .catch(() => []);
-
-  // Remove all files last accessed over 24 hours ago
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-  await Promise.all(
-    cacheFiles.map(async (file) => {
-      const { atimeMs } = await stat(join(cacheDir, file));
-      if (atimeMs < cutoff) await unlink(join(cacheDir, file));
-    }),
-  );
-};
-
 export default function (this: LoaderContext, content: Buffer) {
   const callback = this.async();
   queueVideo(this, content)
@@ -480,17 +480,6 @@ export default function (this: LoaderContext, content: Buffer) {
       console.error(` ... ${this.resourcePath} failed`, e);
       callback(e);
     });
-
-  // If our cleanup hook isn't already registered, register it
-  if (
-    this._compiler &&
-    !this._compiler.hooks.afterEmit.taps.some((t) => t.fn === cacheCleanup)
-  ) {
-    this._compiler.hooks.afterEmit.tapPromise(
-      "VideoLoaderCleanup",
-      cacheCleanup,
-    );
-  }
 }
 
 export const raw = true;
