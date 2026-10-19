@@ -1,71 +1,63 @@
-// @ts-nocheck
-const { tmpdir } = require("os");
-const { randomBytes } = require("crypto");
-const { join, dirname } = require("path");
-const { exec: execSync } = require("child_process");
-const {
-  readFile,
+import { exec as execAsync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import {
+  copyFile,
   mkdir,
+  readFile,
   readdir,
   stat,
   unlink,
-  copyFile,
-} = require("fs/promises");
-const { interpolateName, getHashDigest } = require("loader-utils");
-const ffmpeg = require("@ffmpeg-installer/ffmpeg");
-const ffprobe = require("@ffprobe-installer/ffprobe");
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
-/**
- * @typedef {Object} VideoLoaderOptions
- * @property {string} [quality] Default video quality
- * @property {boolean} isServer Is the loader being run for the server build
- * @property {boolean} isDevelopment Is the loader being run in development mode
- * @property {string} assetPrefix Asset directory prefix
- */
+import ffmpeg from "@ffmpeg-installer/ffmpeg";
+import ffprobe from "@ffprobe-installer/ffprobe";
+import type * as FileType from "file-type";
+import { getHashDigest, interpolateName } from "loader-utils";
+import type { LoaderContext as WebpackLoaderContext } from "webpack";
 
-/**
- * @typedef {Object} VideoLoaderContext
- * @property {import("webpack").LoaderContext<VideoLoaderOptions>} context Webpack compilation context
- * @property {string} format Output filename format
- * @property {Buffer} content Input video content
- * @property {boolean} isServer Is the loader being run for the server build
- * @property {string} cache Directory to cache the resized video in
- */
+type VideoLoaderOptions = {
+  isServer: boolean;
+  assetPrefix: string;
+  quality?: string;
+  isDevelopment: boolean;
+};
 
-/**
- * @typedef {Object} VideoLoaderOutput
- * @property {string} name Output filename
- * @property {Buffer | null} content Output video content
- * @property {number} [height] Output video height
- * @property {string} [type] Output video mime type
- * @property {boolean} cached Whether the output was cached
- * @property {boolean} skipped Whether the video processing was skipped
- */
+type LoaderContext = WebpackLoaderContext<VideoLoaderOptions>;
+
+type VideoLoaderContext = {
+  context: LoaderContext;
+  format: string;
+  content: Buffer;
+  cache: string;
+  isServer: boolean;
+};
+
+type VideoLoaderOutput = {
+  name: string;
+  content: Buffer | null;
+  cached: boolean;
+  skipped: boolean;
+};
 
 /**
  * Run a shell command
- *
- * @param {string} command Command to run
- * @return {Promise<{ stdout: string, stderr: string }>}
  */
-const exec = (command) =>
-  new Promise((resolve, reject) => {
-    execSync(command, (error, stdout, stderr) => {
+const exec = (command: string) =>
+  new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+    execAsync(command, (error, stdout, stderr) => {
       if (error) reject({ error, stdout, stderr });
       else resolve({ stdout, stderr });
     });
   });
 
-/** @type {import("file-type")} */
-let fileTypeCache;
+let fileTypeCache: typeof FileType | undefined;
 
 /**
  * Get the file type of a buffer
- *
- * @param {Buffer} buffer Buffer to get the file type of
- * @return {Promise<ReturnType<import("file-type").fileTypeFromBuffer>>}
  */
-const fileType = async (buffer) => {
+const fileType = async (buffer: Buffer) => {
   if (!fileTypeCache) fileTypeCache = await import("file-type");
   return fileTypeCache.fileTypeFromBuffer(buffer);
 };
@@ -74,16 +66,14 @@ const cacheDir = "./.next/cache/video-loader";
 
 /**
  * Get the raw video data
- *
- * @param {VideoLoaderContext} ctx Video loader context
- * @return {Promise<VideoLoaderOutput>}
  */
-const videoRaw = async (ctx) => {
+const videoRaw = async (ctx: VideoLoaderContext) => {
   // Use ffprobe to get the height
   const { stdout } = await exec(
     `"${ffprobe.path}" -v error -select_streams v:0 -show_entries stream=height -of json "${ctx.context.resourcePath}"`,
   );
-  const { height } = JSON.parse(stdout).streams[0];
+  const { height } = (JSON.parse(stdout) as { streams: [{ height: number }] })
+    .streams[0];
 
   // Use file-type to get the mime type
   const { mime } = (await fileType(ctx.content)) || {};
@@ -108,12 +98,8 @@ const videoRaw = async (ctx) => {
  * Get a scale filter for ffmpeg
  *
  * One of width or height must be set
- *
- * @param {number} [width] Optional width for the filter
- * @param {number} [height] Optional height for the filter
- * @return {`-filter:v "scale=${string}:${string}"`}
  */
-const scaleFilter = (width = undefined, height = undefined) => {
+const scaleFilter = (width?: number, height?: number) => {
   if (width === undefined && height === undefined)
     throw new Error("One of width or height must be set");
 
@@ -128,21 +114,17 @@ const scaleFilter = (width = undefined, height = undefined) => {
 
 /**
  * Get a resized version of the video
- *
- * @param {VideoLoaderContext} ctx Video loader context
- * @param {string} [extension] Optional output extension (will default to input extension)
- * @param {number} [width] Optional width for the filter
- * @param {number} [height] Optional height for the filter
- * @param {string[]} [args=[]] Additional arguments to pass to ffmpeg
- * @param {string[]} [iargs=[]] Additional arguments to pass to ffmpeg (before the input file)
- * @return {Promise<VideoLoaderOutput>}
  */
 const videoResized = async (
-  ctx,
-  { extension = undefined, width = undefined, height = undefined },
-  args = [],
-  iargs = [],
-) => {
+  ctx: VideoLoaderContext,
+  {
+    extension,
+    width,
+    height,
+  }: { extension?: string; width?: number; height?: number },
+  args: string[] = [],
+  iargs: string[] = [],
+): Promise<VideoLoaderOutput> => {
   // Get the original extension
   const originalExtension = interpolateName(ctx.context, "[ext]", {
     context: ctx.context.rootContext,
@@ -240,12 +222,8 @@ const videoResized = async (
 
 /**
  * Get the requested quality from the resource query, or the default options
- *
- * @param {{ quality: string | null }} options Webpack loader options
- * @param {string} query Resource query
- * @return {string | null}
  */
-const getQuality = (options, query) => {
+const getQuality = (options: VideoLoaderOptions, query: string | undefined) => {
   if (typeof query === "string" && query[0] === "?") {
     const params = new URLSearchParams(query.slice(1));
     const quality = params.get("quality");
@@ -295,20 +273,21 @@ const defaultTypes = {
   ],
 };
 
-/**
- * @typedef {Object} VideoLoaderResult
- * @property {string} output Output video content
- * @property {{ cached: number, skipped: number, total: number }} stats Stats on the video processing
- */
+const isQuality = (value: string): value is keyof typeof defaultTypes =>
+  Object.hasOwn(defaultTypes, value);
+
+type VideoLoaderResult = {
+  output: string;
+  stats: { cached: number; skipped: number; total: number };
+};
 
 /**
  * Run the video loader
- *
- * @param {VideoLoaderContext["context"]} context Webpack compilation context
- * @param {Buffer} content Input video content
- * @return {Promise<VideoLoaderResult>}
  */
-const videoLoader = async (context, content) => {
+const videoLoader = async (
+  context: LoaderContext,
+  content: Buffer,
+): Promise<VideoLoaderResult> => {
   console.log(`Processing video ${context.resourcePath} ...`);
 
   // Get the prefix for the output files
@@ -317,10 +296,8 @@ const videoLoader = async (context, content) => {
   const base = `${options.assetPrefix}/_next`;
 
   // Get the quality
-  const quality =
-    getQuality(options, context.resourceQuery) || Object.keys(defaultTypes)[0];
-  if (!Object.keys(defaultTypes).includes(quality))
-    throw new Error(`Invalid quality: ${quality}`);
+  const quality = getQuality(options, context.resourceQuery) || "high";
+  if (!isQuality(quality)) throw new Error(`Invalid quality: ${quality}`);
 
   // Create the context and objects to track the files
   const ctx = {
@@ -330,10 +307,12 @@ const videoLoader = async (context, content) => {
     isServer: options.isServer,
     cache: cacheDir,
   };
-  const files = [];
-  /** @typedef {{ src: string, size: int, type: string }} Source */
-  /** @type {{ poster: string | undefined, sources: Array<Source> }} */
-  const obj = { poster: undefined, sources: [] };
+  const files: VideoLoaderOutput[] = [];
+  type Source = { src: string; size: number; type: string };
+  const obj: { poster: string | undefined; sources: Source[] } = {
+    poster: undefined,
+    sources: [],
+  };
 
   // Load the raw video so we know the type
   const raw = await videoRaw(ctx);
@@ -418,10 +397,11 @@ const videoLoader = async (context, content) => {
   };
 };
 
-/**
- * @type {[VideoLoaderContext["context"], Buffer, { resolve: Function, reject: Function }][]}
- */
-const queue = [];
+type QueueCallbacks = {
+  resolve: (result: VideoLoaderResult) => void;
+  reject: (error: unknown) => void;
+};
+const queue: [LoaderContext, Buffer, QueueCallbacks][] = [];
 let processing = false;
 
 /**
@@ -433,7 +413,7 @@ const queueProcess = async () => {
   console.log("Processing video queue ...");
 
   while (queue.length) {
-    const [context, content, { resolve, reject }] = queue.shift();
+    const [context, content, { resolve, reject }] = queue.shift()!;
     try {
       const res = await videoLoader(context, content);
       resolve(res);
@@ -448,20 +428,13 @@ const queueProcess = async () => {
 
 /**
  * Run the video loader
- *
- * @param {VideoLoaderContext["context"]} context Webpack compilation context
- * @param {Buffer} content Input video content
- * @return {Promise<VideoLoaderResult>}
  */
-const queueVideo = async (context, content) => {
+const queueVideo = async (context: LoaderContext, content: Buffer) => {
   console.log(`Queueing video ${context.resourcePath} ...`);
 
   // Create a promise to represent this video processing
-  let resolve, reject;
-  const promise = new Promise((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
+  const { promise, resolve, reject } =
+    Promise.withResolvers<VideoLoaderResult>();
 
   // Add the context to the queue
   queue.push([context, content, { resolve, reject }]);
@@ -473,8 +446,6 @@ const queueVideo = async (context, content) => {
 
 /**
  * Webpack hook to clean up old cache files
- *
- * @return {Promise<void>}
  */
 const cacheCleanup = async () => {
   // Get all files in the cache dir
@@ -492,10 +463,7 @@ const cacheCleanup = async () => {
   );
 };
 
-/**
- * @type {import("webpack").RawLoaderDefinition<VideoLoaderOptions, {}>}
- */
-module.exports = function (content) {
+export default function (this: LoaderContext, content: Buffer) {
   const callback = this.async();
   queueVideo(this, content)
     .then((res) => {
@@ -519,6 +487,6 @@ module.exports = function (content) {
       cacheCleanup,
     );
   }
-};
+}
 
-module.exports.raw = true;
+export const raw = true;
