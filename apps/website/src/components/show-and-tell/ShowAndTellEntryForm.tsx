@@ -47,6 +47,8 @@ import { parseVideoUrl } from "@/utils/video-urls";
 import useFileUpload from "@/hooks/files/upload";
 import { useFormChangeWarning } from "@/hooks/useFormChangeWarning";
 
+import Modal from "@/components/content/Modal";
+
 import IconArrowDown from "@/icons/IconArrowDown";
 import IconArrowUp from "@/icons/IconArrowUp";
 import IconChevronDown from "@/icons/IconChevronDown";
@@ -56,7 +58,6 @@ import IconWarningTriangle from "@/icons/IconWarningTriangle";
 
 import Link from "../content/Link";
 import { MessageBox } from "../shared/MessageBox";
-import { ModalDialog } from "../shared/ModalDialog";
 import { ProcedureErrorMessage } from "../shared/ProcedureErrorMessage";
 import { VideoPlatformIcon } from "../shared/VideoPlatformIcon";
 import { Button } from "../shared/form/Button";
@@ -911,11 +912,11 @@ export function ShowAndTellEntryForm({
         </Button>
       </div>
 
-      <ModalDialog
-        isOpen={!!previewImageUrl}
-        closeModal={closeModal}
+      <Modal
+        open={!!previewImageUrl}
+        onClose={closeModal}
         title="Image Preview"
-        panelClassName="max-w-3xl"
+        className="max-w-3xl"
       >
         {previewImageUrl && (
           <Image
@@ -926,7 +927,7 @@ export function ShowAndTellEntryForm({
             className="w-full object-contain"
           ></Image>
         )}
-      </ModalDialog>
+      </Modal>
     </form>
   );
 }
