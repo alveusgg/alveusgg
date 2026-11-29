@@ -35,7 +35,7 @@ type Department = keyof typeof departments;
 
 const departmentKeys = typeSafeObjectKeys(departments).filter(
   (key) =>
-    !!departments[key] &&
+    departments[key] !== null &&
     Object.values(staff).some((member) => member.department === key),
 );
 
@@ -54,7 +54,7 @@ const DepartmentLabel = ({
 }: {
   department: keyof typeof departments;
 }) =>
-  departments[department] && (
+  departments[department] !== null && (
     <p className="font-sans text-base text-alveus-green-600 uppercase">
       {departments[department]}
     </p>
