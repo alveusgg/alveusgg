@@ -422,7 +422,7 @@ const AboutTeamPage: NextPage = () => {
                         @{person.twitch}
                       </Link>
                       {person.twitchSharedWith &&
-                        `, sharing the same account with ${person.twitchSharedWith}`}
+                        `, sharing the same account with ${person.twitchSharedWith}.`}
                     </p>
                   )}
                 </div>
