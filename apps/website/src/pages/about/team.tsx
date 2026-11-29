@@ -352,10 +352,7 @@ const AboutTeamPage: NextPage = () => {
                       {member.name}
                       <Pronouns pronouns={member.pronouns} />
                     </Heading>
-                    <Heading
-                      level={4}
-                      className="my-1 text-xl whitespace-pre-line"
-                    >
+                    <Heading level={4} className="my-1 text-xl text-pretty">
                       {member.title}
                     </Heading>
                     <DepartmentLabel department={member.department} />
