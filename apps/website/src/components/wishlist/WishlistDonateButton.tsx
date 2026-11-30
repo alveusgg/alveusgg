@@ -11,8 +11,8 @@ import {
 } from "@/utils/wishlist";
 
 import Button from "@/components/content/Button";
+import Modal from "@/components/content/Modal";
 import { MessageBox } from "@/components/shared/MessageBox";
-import { ModalDialog } from "@/components/shared/ModalDialog";
 import { ProcedureErrorMessage } from "@/components/shared/ProcedureErrorMessage";
 import {
   Button as FormButton,
@@ -143,15 +143,15 @@ export default function WishlistDonateButton({
         {isPartial ? "Chip in" : "Donate with PayPal"}
       </Button>
 
-      <ModalDialog
+      <Modal
         title={
           isPartial
             ? `Chip in toward ${itemTitle}`
             : `Donate toward ${itemTitle}`
         }
-        isOpen={open}
-        closeModal={() => setOpen(false)}
-        closeLabel="Cancel"
+        open={open}
+        onClose={() => setOpen(false)}
+        slim
       >
         {options && !options.available ? (
           <MessageBox variant="warning">
@@ -312,7 +312,7 @@ export default function WishlistDonateButton({
             <WishlistFundsNote className="border-t border-gray-200 pt-3 text-gray-600" />
           </form>
         )}
-      </ModalDialog>
+      </Modal>
     </>
   );
 }
