@@ -578,11 +578,15 @@ const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
         />
 
         <Section containerClassName="space-y-8">
-          <MerchCarousel />
+          <div id="merch" className="scroll-mt-16">
+            <MerchCarousel />
+          </div>
 
           <div className="flex flex-col items-center gap-4 text-center">
-            <Heading level={2} id="merch" link className="my-0">
-              Merch + Plushies
+            <Heading level={2} className="my-0">
+              <Link href="#merch" custom>
+                Merch + Plushies
+              </Link>
             </Heading>
 
             <p className="max-w-2xl">
