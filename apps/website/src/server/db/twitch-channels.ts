@@ -10,8 +10,10 @@ import { channels } from "@/data/twitch";
  * The Twitch account that posts the website's chat alerts, like pixel and
  * wishlist donations. Set with TWITCH_ALERTS_USER_ID, or AlveusGG if unset.
  */
+const getAlertsUserId = () => env.TWITCH_ALERTS_USER_ID ?? channels.alveusgg.id;
+
 export async function getAlertsUserAccount() {
-  const userId = env.TWITCH_ALERTS_USER_ID ?? channels.alveusgg.id;
+  const userId = getAlertsUserId();
   const account = await prisma.account.findFirst({
     where: {
       provider: "twitch",
@@ -103,15 +105,24 @@ export async function deleteTwitchChannel(channelId: string) {
 }
 
 export async function refreshTwitchChannels() {
-  const channels = await prisma.twitchChannel.findMany({
-    include: {
-      broadcasterAccount: true,
-      moderatorAccount: true,
-    },
-  });
-  const accounts = channels
-    .map((channel) => [channel.broadcasterAccount, channel.moderatorAccount])
-    .flat();
+  const [twitchChannels, alertsUserAccount] = await Promise.all([
+    prisma.twitchChannel.findMany({
+      include: {
+        broadcasterAccount: true,
+        moderatorAccount: true,
+      },
+    }),
+    prisma.account.findFirst({
+      where: { provider: "twitch", providerAccountId: getAlertsUserId() },
+    }),
+  ]);
+  const accounts = [
+    ...twitchChannels
+      .map((channel) => [channel.broadcasterAccount, channel.moderatorAccount])
+      .flat(),
+    // The alerts user doesn't have to be linked to a channel to post in it
+    alertsUserAccount,
+  ];
 
   const seen = new Set<string>();
   for (const account of accounts) {
