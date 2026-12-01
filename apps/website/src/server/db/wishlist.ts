@@ -421,6 +421,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
     });
   } catch (err) {
     console.error("Discord notify failed (non-fatal):", err);
+    captureException(err);
   }
 
   if (result.justFunded) {
@@ -431,6 +432,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       });
     } catch (err) {
       console.error("Discord funded alert failed (non-fatal):", err);
+      captureException(err);
     }
   }
 
@@ -445,6 +447,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       });
     } catch (err) {
       console.error("Discord target alert failed (non-fatal):", err);
+      captureException(err);
     }
   }
 
@@ -470,6 +473,8 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       `Neon CRM log failed for PayPal capture ${capture.captureId} (donation still recorded):`,
       err,
     );
+    // The donation has to be added to Neon by hand
+    captureException(err, { tags: { "paypal.capture": capture.captureId } });
   }
 
   return result;
@@ -529,6 +534,7 @@ export async function recordWishlistPaymentIssue(issue: WishlistPaymentIssue) {
     });
   } catch (err) {
     console.error("Discord payment issue alert failed (non-fatal):", err);
+    captureException(err);
   }
 
   return { status: "updated", order } as const;
