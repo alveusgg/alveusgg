@@ -513,6 +513,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       excessAmount: result.excessAmount,
       email: capture.payerEmail ?? order.donorEmail,
       name: capture.payerName ?? order.donorName,
+      itemId: order.wishlistItem.id,
       itemTitle: order.wishlistItem.title,
     });
     if (neonDonationId) {
