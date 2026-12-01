@@ -432,12 +432,13 @@ async function renamePixels(
         })
           .then((res) => {
             if (!res.ok) {
-              console.error(
-                `[pixels] mural resync responded with ${res.status}`,
-              );
+              throw new Error(`Mural resync responded with ${res.status}`);
             }
           })
-          .catch((err) => console.error("[pixels] mural resync failed", err)),
+          .catch((err) => {
+            console.error("[pixels] mural resync failed", err);
+            captureException(err);
+          }),
       );
     }
   }
