@@ -10,8 +10,8 @@ import { formatDateTime } from "@/utils/datetime";
 import { typeSafeObjectEntries } from "@/utils/helpers";
 import { trpc } from "@/utils/trpc";
 
+import Modal from "@/components/content/Modal";
 import { MessageBox } from "@/components/shared/MessageBox";
-import { ModalDialog } from "@/components/shared/ModalDialog";
 import {
   Button,
   LinkButton,
@@ -195,12 +195,14 @@ export function ChannelConfig() {
   return (
     <>
       {errorMessage && (
-        <ModalDialog
+        <Modal
+          open
+          onClose={() => setErrorMessage(null)}
           title="Could not perform action"
-          closeModal={() => setErrorMessage(null)}
+          slim
         >
           <p>{errorMessage}</p>
-        </ModalDialog>
+        </Modal>
       )}
 
       {connectUserAsBroadcasterOrModerator.error && (

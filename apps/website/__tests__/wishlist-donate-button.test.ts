@@ -16,6 +16,9 @@ vi.mock("@/utils/trpc", () => ({
       createDonateOrder: {
         useMutation: () => ({ mutateAsync, isPending: false, error: null }),
       },
+      getDonationOptions: {
+        useQuery: () => ({ data: undefined, isFetching: false }),
+      },
     },
   },
 }));
@@ -93,7 +96,11 @@ describe("WishlistDonateButton amount", () => {
   test("submits the new price after closing and reopening", async () => {
     render({ priceCents: 2_499 });
     click(button(/Donate with PayPal/));
-    click(button("Cancel"));
+    const close = document.querySelector<HTMLElement>('button[title="Close"]');
+    if (!close) throw new Error("No close button");
+    click(close);
+    // Let Headless UI finish closing the dialog before it is reopened
+    await act(async () => {});
 
     render({ priceCents: 3_150 });
     click(button(/Donate with PayPal/));
