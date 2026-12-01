@@ -512,8 +512,8 @@ importers:
   apps/website:
     dependencies:
       '@alveusgg/data':
-        specifier: 0.83.0
-        version: 0.83.0(tailwindcss@4.3.5)(zod@4.6.7)
+        specifier: 0.84.0
+        version: 0.84.0(tailwindcss@4.3.5)(zod@4.6.7)
       '@alveusgg/database':
         specifier: workspace:*
         version: link:../database
@@ -840,8 +840,8 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  '@alveusgg/data@0.83.0':
-    resolution: {integrity: sha512-MqyqKKTIe95JNAdF5l8wwwkbutg4GVVGV87K29XZBHGZoafjkKaadPJ4oMQBpAvlGV2OvH0u45gG56vFrXUfwA==, tarball: https://npm.pkg.github.com/download/@alveusgg/data/0.83.0/2254a5eb3420e3a32fe65cd76e73bd92e85373b8}
+  '@alveusgg/data@0.84.0':
+    resolution: {integrity: sha512-JOf0L81iT+QGgaqL+bcc2jGLf0Waw+/peacUFp2OXEXWIYOxWHurcI+a8mq6kB1bIQ6qaDhnGaahjXQl9v0/JQ==, tarball: https://npm.pkg.github.com/download/@alveusgg/data/0.84.0/d5c078c59decb45588bc0afd3de517dcfa940c67}
     peerDependencies:
       tailwindcss: ^4.0.0
       zod: ^4.0.0
@@ -6662,7 +6662,7 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@alveusgg/data@0.83.0(tailwindcss@4.3.5)(zod@4.6.7)':
+  '@alveusgg/data@0.84.0(tailwindcss@4.3.5)(zod@4.6.7)':
     dependencies:
       tailwindcss: 4.3.5
       zod: 4.6.7
