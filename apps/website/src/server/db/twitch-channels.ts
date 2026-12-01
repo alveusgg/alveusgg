@@ -4,15 +4,19 @@ import { env } from "@/env";
 
 import { refreshAccessToken } from "@/server/utils/oauth2";
 
+import { channels } from "@/data/twitch";
+
 /**
  * The bot account that posts the website's chat alerts, like pixel and
- * wishlist donations, set with BOT_USER_ID like the chatbot's
+ * wishlist donations. Set with BOT_USER_ID like the chatbot's, or AlveusGG
+ * if unset.
  */
 export async function getChatBotAccount() {
+  const userId = env.BOT_USER_ID ?? channels.alveusgg.id;
   const account = await prisma.account.findFirst({
     where: {
       provider: "twitch",
-      providerAccountId: env.BOT_USER_ID,
+      providerAccountId: userId,
     },
     select: {
       access_token: true,
@@ -20,10 +24,10 @@ export async function getChatBotAccount() {
   });
 
   if (!account?.access_token) {
-    throw new Error(`No Twitch account found for bot user ${env.BOT_USER_ID}`);
+    throw new Error(`No Twitch account found for bot user ${userId}`);
   }
 
-  return { userId: env.BOT_USER_ID, accessToken: account.access_token };
+  return { userId, accessToken: account.access_token };
 }
 
 // Turns one chat alert on or off for a channel

@@ -68,8 +68,8 @@ export const env = createEnv({
     OAUTH_KID: z.string().optional(),
     OAUTH_CLIENTS_JSON: z.string().optional(),
     TWITCH_EXCLUDED_CLIPS: listOfSchema(z.string()).optional(),
-    // The bot account that posts chat alerts, defaulting to AlveusGG
-    BOT_USER_ID: z.string().default("858050963"),
+    // The bot account that posts chat alerts, AlveusGG if unset
+    BOT_USER_ID: z.string().optional(),
     ACTION_API_SECRET: z.string(),
     CRON_SECRET: z.string().optional(),
     WEATHER_API_KEY: z.string().optional(),
