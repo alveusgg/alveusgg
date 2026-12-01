@@ -1,9 +1,54 @@
-import { prisma } from "@alveusgg/database";
+import { type ChatAlertType, prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
 
 import { refreshAccessToken } from "@/server/utils/oauth2";
 import { captureException } from "@/server/utils/sentry";
+
+import { channels } from "@/data/twitch";
+
+/**
+ * The Twitch account that posts the website's chat alerts, like pixel and
+ * wishlist donations. Set with TWITCH_ALERTS_USER_ID, or AlveusGG if unset.
+ */
+const getAlertsUserId = () => env.TWITCH_ALERTS_USER_ID ?? channels.alveusgg.id;
+
+export async function getAlertsUserAccount() {
+  const userId = getAlertsUserId();
+  const account = await prisma.account.findFirst({
+    where: {
+      provider: "twitch",
+      providerAccountId: userId,
+    },
+    select: {
+      access_token: true,
+    },
+  });
+
+  if (!account?.access_token) {
+    throw new Error(`No Twitch account found for alerts user ${userId}`);
+  }
+
+  return { userId, accessToken: account.access_token };
+}
+
+// Turns one chat alert on or off for a channel
+export async function setTwitchChannelChatAlert(
+  channelId: string,
+  alert: ChatAlertType,
+  enabled: boolean,
+) {
+  if (enabled) {
+    await prisma.twitchChannelChatAlert.createMany({
+      data: [{ channelId, alert }],
+      skipDuplicates: true,
+    });
+  } else {
+    await prisma.twitchChannelChatAlert.deleteMany({
+      where: { channelId, alert },
+    });
+  }
+}
 
 export async function getTwitchChannels() {
   return prisma.twitchChannel.findMany({
@@ -21,6 +66,7 @@ export async function getTwitchChannels() {
           user: true,
         },
       },
+      chatAlerts: { select: { alert: true } },
     },
   });
 }
@@ -60,15 +106,24 @@ export async function deleteTwitchChannel(channelId: string) {
 }
 
 export async function refreshTwitchChannels() {
-  const channels = await prisma.twitchChannel.findMany({
-    include: {
-      broadcasterAccount: true,
-      moderatorAccount: true,
-    },
-  });
-  const accounts = channels
-    .map((channel) => [channel.broadcasterAccount, channel.moderatorAccount])
-    .flat();
+  const [twitchChannels, alertsUserAccount] = await Promise.all([
+    prisma.twitchChannel.findMany({
+      include: {
+        broadcasterAccount: true,
+        moderatorAccount: true,
+      },
+    }),
+    prisma.account.findFirst({
+      where: { provider: "twitch", providerAccountId: getAlertsUserId() },
+    }),
+  ]);
+  const accounts = [
+    ...twitchChannels
+      .map((channel) => [channel.broadcasterAccount, channel.moderatorAccount])
+      .flat(),
+    // The alerts user doesn't have to be linked to a channel to post in it
+    alertsUserAccount,
+  ];
 
   const seen = new Set<string>();
   for (const account of accounts) {
