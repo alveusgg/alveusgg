@@ -150,6 +150,7 @@ const MerchCarousel = ({ type = "all" }: { type?: MerchType | "all" }) => {
   return (
     <Carousel
       items={items}
+      wrapperClassName="select-none"
       itemClassName="basis-3/4 p-2 sm:basis-3/7 lg:basis-1/3"
     />
   );
