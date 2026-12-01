@@ -293,6 +293,7 @@ async function sendWishlistDonationChatMessages({
           `Twitch chat message in channel ${channelId} failed (non-fatal):`,
           err,
         );
+        captureException(err, { tags: { "twitch.channel": channelId } });
       }
     }),
   );
@@ -500,6 +501,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
     });
   } catch (err) {
     console.error("Twitch chat messages failed (non-fatal):", err);
+    captureException(err);
   }
 
   // A Neon failure is logged and never fails or rolls back the donation.

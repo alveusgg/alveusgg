@@ -6,6 +6,7 @@ import type * as Database from "@alveusgg/database";
 import { sendChatMessage } from "@/server/apis/twitch";
 import { getAlertsUserAccount } from "@/server/db/twitch-channels";
 import { recordWishlistCapture } from "@/server/db/wishlist";
+import { captureException } from "@/server/utils/sentry";
 
 import { channels } from "@/data/twitch";
 
@@ -57,6 +58,7 @@ vi.mock("@/utils/discord", () => ({
 vi.mock("@/server/apis/twitch", () => ({
   sendChatMessage: vi.fn(() => Promise.resolve()),
 }));
+vi.mock("@/server/utils/sentry", () => ({ captureException: vi.fn() }));
 vi.mock("@/server/db/twitch-channels", () => ({
   getAlertsUserAccount: vi.fn(() =>
     Promise.resolve({ userId: "alerts-user-id", accessToken: "chat-token" }),
@@ -311,6 +313,29 @@ describe("recordWishlistCapture", () => {
       expect.stringContaining("Twitch chat messages failed"),
       expect.any(Error),
     );
+    expect(captureException).toHaveBeenCalledWith(expect.any(Error));
+  });
+
+  test("still posts in the other channels when one chat message fails", async () => {
+    mockEnv.NEON_CRM_API_KEY = undefined;
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPrisma.twitchChannelChatAlert.findMany.mockResolvedValue([
+      { channelId: channels.alveus.id },
+      { channelId: channels.maya.id },
+    ]);
+    vi.mocked(sendChatMessage).mockRejectedValueOnce(
+      new Error("Failed to send chat message: followers-only"),
+    );
+
+    const result = await recordWishlistCapture(capture);
+
+    expect(result.status).toBe("captured");
+    expect(sendChatMessage).toHaveBeenCalledTimes(2);
+    expect(captureException).toHaveBeenCalledOnce();
+    expect(captureException).toHaveBeenCalledWith(expect.any(Error), {
+      tags: { "twitch.channel": channels.alveus.id },
+    });
   });
 
   test("keeps the donation when Neon fails", async () => {
