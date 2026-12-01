@@ -5,22 +5,20 @@ import { prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
 
-import { recordWishlistCapture } from "@/server/db/wishlist";
+import {
+  recordWishlistCapture,
+  revalidateWishlistPage,
+} from "@/server/db/wishlist";
 import { publicProcedure, router } from "@/server/trpc/trpc";
 
 import { capturePayPalOrder, createPayPalOrder } from "@/utils/paypal";
 import {
-  canAcceptDonations,
-  getPartialTargetCents,
+  DONATION_MAX_CENTS,
+  DONATION_MIN_CENTS,
+  formatPriceExact,
+  getDonationOptions,
   partialDonationAmount,
 } from "@/utils/wishlist";
-
-const publicStatusEnum = z.enum([
-  "NEEDED",
-  "PARTIALLY_FULFILLED",
-  "FULFILLED",
-  "OPENED",
-]);
 
 /** What the success page shows for an order another call already captured */
 const getCapturedSummary = async (orderId: string) => {
@@ -37,63 +35,6 @@ const getCapturedSummary = async (orderId: string) => {
 };
 
 export const wishlistRouter = router({
-  getPublicItems: publicProcedure
-    .input(
-      z.object({
-        categorySlug: z.string().optional(),
-        status: publicStatusEnum.optional(),
-      }),
-    )
-    .query(async ({ input }) => {
-      // Explicit select: `notes` is admin-only and must never reach the
-      // public API, even if new internal-only columns get added later.
-      return prisma.wishlistItem.findMany({
-        where: {
-          status: input.status ?? { not: "ARCHIVED" },
-          ...(input.categorySlug
-            ? { category: { slug: input.categorySlug } }
-            : {}),
-        },
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          imageUrl: true,
-          itemType: true,
-          url: true,
-          price: true,
-          quantity: true,
-          quantityFulfilled: true,
-          goalAmountCents: true,
-          raisedAmountCents: true,
-          allowPartialDonations: true,
-          priority: true,
-          status: true,
-          sortOrder: true,
-          categoryId: true,
-          category: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-        orderBy: [
-          { sortOrder: "asc" },
-          { priority: "desc" },
-          { createdAt: "desc" },
-        ],
-      });
-    }),
-
-  getCategories: publicProcedure.query(async () => {
-    const visibleItems = { status: { not: "ARCHIVED" } } as const;
-    return prisma.wishlistCategory.findMany({
-      where: { archivedAt: null, items: { some: visibleItems } },
-      orderBy: { sortOrder: "asc" },
-      include: {
-        _count: { select: { items: { where: visibleItems } } },
-      },
-    });
-  }),
-
   // Recent donations for the stream overlay, which runs logged out in OBS.
   // Returns only what is shown on stream, never donor emails.
   getRecentDonationAlerts: publicProcedure.query(async () => {
@@ -121,11 +62,34 @@ export const wishlistRouter = router({
     }));
   }),
 
+  // Checked when the donate dialog opens, since the page may be outdated by then
+  getDonationOptions: publicProcedure
+    .input(z.object({ id: z.string() }))
+    .query(async ({ input }) => {
+      const item = await prisma.wishlistItem.findUnique({
+        where: { id: input.id },
+        select: {
+          status: true,
+          itemType: true,
+          allowPartialDonations: true,
+          price: true,
+          quantity: true,
+          goalAmountCents: true,
+          raisedAmountCents: true,
+        },
+      });
+      if (!item) throw new TRPCError({ code: "NOT_FOUND" });
+      return getDonationOptions(item);
+    }),
+
   createDonateOrder: publicProcedure
     .input(
       z.object({
         wishlistItemId: z.string(),
-        amount: z.number().min(1).max(10_000),
+        amount: z
+          .number()
+          .min(DONATION_MIN_CENTS / 100)
+          .max(DONATION_MAX_CENTS / 100),
         donorName: z.string().max(100).optional(),
         donorEmail: z.string().email().optional(),
         donorMessage: z.string().max(500).optional(),
@@ -136,27 +100,15 @@ export const wishlistRouter = router({
         where: { id: input.wishlistItemId },
       });
       if (!item) throw new TRPCError({ code: "NOT_FOUND" });
-      if (!canAcceptDonations(item.status)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "This item is no longer accepting donations",
-        });
+      const options = getDonationOptions(item);
+      if (!options.available) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: options.reason });
       }
 
       // Chip-ins are checked against the remaining balance here, and capped
       // again at capture time in case other donors finish first.
-      const partialTargetCents = item.allowPartialDonations
-        ? getPartialTargetCents(item)
-        : null;
-      if (partialTargetCents != null) {
-        const remainingCents = partialTargetCents - item.raisedAmountCents;
-        if (remainingCents <= 0) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "This item is already fully funded",
-          });
-        }
-        const amount = partialDonationAmount(remainingCents).safeParse(
+      if (options.remainingCents != null) {
+        const amount = partialDonationAmount(options.remainingCents).safeParse(
           input.amount,
         );
         if (!amount.success) {
@@ -167,10 +119,22 @@ export const wishlistRouter = router({
         }
       }
 
+      // Full-price products are ordered at the price stored on the server
+      let orderAmount = input.amount;
+      if (options.priceCents != null) {
+        if (Math.round(input.amount * 100) !== options.priceCents) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `This item is donated at its full price of ${formatPriceExact(options.priceCents)}`,
+          });
+        }
+        orderAmount = options.priceCents / 100;
+      }
+
       const baseUrl = env.NEXT_PUBLIC_BASE_URL;
 
       const { orderId, approvalUrl } = await createPayPalOrder({
-        amount: input.amount,
+        amount: orderAmount,
         itemTitle: item.title,
         donorName: input.donorName,
         donorEmail: input.donorEmail,
@@ -184,7 +148,7 @@ export const wishlistRouter = router({
         data: {
           paypalOrderId: orderId,
           wishlistItemId: item.id,
-          amount: input.amount,
+          amount: orderAmount,
           donorName: input.donorName ?? null,
           donorEmail: input.donorEmail ?? null,
           donorMessage: input.donorMessage ?? null,
@@ -203,7 +167,7 @@ export const wishlistRouter = router({
         wishlistItemId: z.string(),
       }),
     )
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       const existing = await prisma.wishlistDonationOrder.findFirst({
         where: { paypalOrderId: input.paypalOrderId },
       });
@@ -267,6 +231,10 @@ export const wishlistRouter = router({
       if (result.status === "duplicate") {
         return getCapturedSummary(existing.id);
       }
+
+      // Before returning, so the wishlist shows the donation when the donor
+      // goes back to it
+      await revalidateWishlistPage(ctx.res);
 
       return {
         success: true,
