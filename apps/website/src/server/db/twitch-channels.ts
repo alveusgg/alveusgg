@@ -3,6 +3,7 @@ import { type ChatAlertType, prisma } from "@alveusgg/database";
 import { env } from "@/env";
 
 import { refreshAccessToken } from "@/server/utils/oauth2";
+import { captureException } from "@/server/utils/sentry";
 
 import { channels } from "@/data/twitch";
 
@@ -129,17 +130,25 @@ export async function refreshTwitchChannels() {
     // Handle a channel not having a linked account
     if (!account) continue;
 
+    // Handle the same account being tied to multiple channels
+    if (seen.has(account.id)) continue;
+    seen.add(account.id);
+
     // Handle a tied account not having tokens for some reason
     if (!account.access_token || !account.refresh_token) {
       console.log(
         `Skipping refresh for ${account.id} - missing access token or refresh token`,
       );
+      // Its channels can't use the account until it signs in again
+      captureException(
+        new Error("Skipped refreshing a Twitch account without tokens"),
+        {
+          level: "warning",
+          tags: { "twitch.user": account.providerAccountId },
+        },
+      );
       continue;
     }
-
-    // Handle the same account being tied to multiple channels
-    if (seen.has(account.id)) continue;
-    seen.add(account.id);
 
     await refreshAccessToken(
       "twitch",
@@ -157,6 +166,9 @@ export async function refreshTwitchChannels() {
         `Error refreshing access token for account ${account.id}:`,
         err,
       );
+      captureException(err, {
+        tags: { "twitch.user": account.providerAccountId },
+      });
     });
   }
 }
