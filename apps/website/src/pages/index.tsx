@@ -215,14 +215,12 @@ const help = [
   {
     type: "wishlist",
     title: "Gift via our Amazon Wishlist",
-    link: "/wishlist",
+    link: "/amazon",
     external: true,
   },
   {
     type: "poBox",
     title: "Send items to our PO Box",
-    link: "/po-box",
-    external: false,
   },
 ] as const;
 

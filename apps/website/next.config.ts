@@ -410,6 +410,16 @@ const config: NextConfig = {
       permanent: true,
     },
     {
+      source: "/amazon",
+      destination: "https://www.amazon.com/hz/wishlist/ls/ZM472JRT5QXG",
+      permanent: false,
+    },
+    {
+      source: "/po-box",
+      destination: "/wishlist#po-box",
+      permanent: true,
+    },
+    {
       source: "/plushies",
       destination: "https://youtooz.com/collections/alveus",
       permanent: true,
@@ -427,11 +437,6 @@ const config: NextConfig = {
     {
       source: "/census/:path*",
       destination: "https://census.alveussanctuary.org/:path*",
-      permanent: true,
-    },
-    {
-      source: "/wishlist",
-      destination: "https://www.amazon.com/hz/wishlist/ls/ZM472JRT5QXG",
       permanent: true,
     },
     {
@@ -677,7 +682,7 @@ const config: NextConfig = {
   devIndicators: {
     position: "bottom-right",
   },
-  transpilePackages: ["@alveusgg/donations-core"],
+  transpilePackages: ["@alveusgg/donations-core", "@alveusgg/neon-crm-api"],
 };
 
 export default withSuperjson()(config);
