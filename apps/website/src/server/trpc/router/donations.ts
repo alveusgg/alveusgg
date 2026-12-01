@@ -42,6 +42,7 @@ import {
   getNeonDonorSession,
 } from "@/server/utils/neon-donor-session";
 import { getClientIp, limit } from "@/server/utils/rate-limit";
+import { captureException } from "@/server/utils/sentry";
 
 import murals, { type MuralId, isMuralId } from "@/data/murals";
 import { permissions } from "@/data/permissions";
@@ -177,7 +178,12 @@ export const donationsRouter = router({
       }),
     )
     .mutation(async ({ input }) => {
-      waitUntil(sendChatMessages(input.pixels));
+      waitUntil(
+        sendChatMessages(input.pixels).catch((err) => {
+          console.error("Pixel chat messages failed:", err);
+          captureException(err);
+        }),
+      );
       await createPixels(input.pixels);
     }),
 
@@ -501,10 +507,12 @@ const sendChatMessages = async (
           `alveusLove ${identifier} has unlocked ${pixels?.length} ${pluralize("pixel", pixels?.length)}! ${getShortBaseUrl()}/pixels?s=${encodeURIComponent(identifier).replace(/^%40/, "@")}`,
         );
       }
-    } catch {
-      console.log(
-        `Unable to send chat messages for broadcaster ${broadcasterId}`,
+    } catch (err) {
+      console.error(
+        `Unable to send chat messages for broadcaster ${broadcasterId}:`,
+        err,
       );
+      captureException(err, { tags: { "twitch.channel": broadcasterId } });
     }
   }
 };
