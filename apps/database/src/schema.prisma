@@ -474,7 +474,7 @@ enum ChatAlertType {
   WISHLIST_DONATION
 }
 
-// Chat alerts the website's bot posts in a channel's chat
+// Chat alerts posted in a channel's chat, like wishlist donations
 model TwitchChannelChatAlert {
   channelId String
   alert     ChatAlertType

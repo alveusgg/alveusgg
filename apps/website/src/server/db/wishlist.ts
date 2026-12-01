@@ -7,7 +7,7 @@ import { env } from "@/env";
 
 import { logWishlistDonationToNeon } from "@/server/apis/neon-crm";
 import { sendChatMessage } from "@/server/apis/twitch";
-import { getChatBotAccount } from "@/server/db/twitch-channels";
+import { getAlertsUserAccount } from "@/server/db/twitch-channels";
 import {
   checkAndFixUploadedImageFileStorageObject,
   deleteFileStorageObject,
@@ -276,15 +276,15 @@ async function sendWishlistDonationChatMessages({
   });
   if (chatChannels.length === 0) return;
 
-  const chatBot = await getChatBotAccount();
+  const alertsUser = await getAlertsUserAccount();
   const name = donorName?.replace(/\s+/g, " ").trim() || "Anonymous";
   const message = `alveusLove ${name} donated ${formatPrice(amountCents)} towards ${itemTitle}! ${getShortBaseUrl()}/wishlist`;
   await Promise.all(
     chatChannels.map(async ({ channelId }) => {
       try {
         await sendChatMessage(
-          chatBot.accessToken,
-          chatBot.userId,
+          alertsUser.accessToken,
+          alertsUser.userId,
           channelId,
           message,
         );

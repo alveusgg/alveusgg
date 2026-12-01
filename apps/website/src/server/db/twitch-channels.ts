@@ -7,12 +7,11 @@ import { refreshAccessToken } from "@/server/utils/oauth2";
 import { channels } from "@/data/twitch";
 
 /**
- * The bot account that posts the website's chat alerts, like pixel and
- * wishlist donations. Set with BOT_USER_ID like the chatbot's, or AlveusGG
- * if unset.
+ * The Twitch account that posts the website's chat alerts, like pixel and
+ * wishlist donations. Set with TWITCH_ALERTS_USER_ID, or AlveusGG if unset.
  */
-export async function getChatBotAccount() {
-  const userId = env.BOT_USER_ID ?? channels.alveusgg.id;
+export async function getAlertsUserAccount() {
+  const userId = env.TWITCH_ALERTS_USER_ID ?? channels.alveusgg.id;
   const account = await prisma.account.findFirst({
     where: {
       provider: "twitch",
@@ -24,7 +23,7 @@ export async function getChatBotAccount() {
   });
 
   if (!account?.access_token) {
-    throw new Error(`No Twitch account found for bot user ${userId}`);
+    throw new Error(`No Twitch account found for alerts user ${userId}`);
   }
 
   return { userId, accessToken: account.access_token };

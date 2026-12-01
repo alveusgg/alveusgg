@@ -4,7 +4,7 @@ import type { Prisma } from "@alveusgg/database";
 import type * as Database from "@alveusgg/database";
 
 import { sendChatMessage } from "@/server/apis/twitch";
-import { getChatBotAccount } from "@/server/db/twitch-channels";
+import { getAlertsUserAccount } from "@/server/db/twitch-channels";
 import { recordWishlistCapture } from "@/server/db/wishlist";
 
 import { channels } from "@/data/twitch";
@@ -58,8 +58,8 @@ vi.mock("@/server/apis/twitch", () => ({
   sendChatMessage: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("@/server/db/twitch-channels", () => ({
-  getChatBotAccount: vi.fn(() =>
-    Promise.resolve({ userId: "bot-user-id", accessToken: "chat-token" }),
+  getAlertsUserAccount: vi.fn(() =>
+    Promise.resolve({ userId: "alerts-user-id", accessToken: "chat-token" }),
   ),
 }));
 
@@ -264,8 +264,8 @@ describe("recordWishlistCapture", () => {
     const message =
       "alveusLove Stream Name donated $25 towards Heat lamp! https://short.example.test/wishlist";
     expect(vi.mocked(sendChatMessage).mock.calls).toEqual([
-      ["chat-token", "bot-user-id", channels.alveus.id, message],
-      ["chat-token", "bot-user-id", channels.maya.id, message],
+      ["chat-token", "alerts-user-id", channels.alveus.id, message],
+      ["chat-token", "alerts-user-id", channels.maya.id, message],
     ]);
   });
 
@@ -277,7 +277,7 @@ describe("recordWishlistCapture", () => {
     const result = await recordWishlistCapture(capture);
 
     expect(result.status).toBe("captured");
-    expect(getChatBotAccount).not.toHaveBeenCalled();
+    expect(getAlertsUserAccount).not.toHaveBeenCalled();
     expect(sendChatMessage).not.toHaveBeenCalled();
   });
 
@@ -300,7 +300,7 @@ describe("recordWishlistCapture", () => {
     mockEnv.NEON_CRM_API_KEY = undefined;
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(getChatBotAccount).mockRejectedValueOnce(
+    vi.mocked(getAlertsUserAccount).mockRejectedValueOnce(
       new Error("No Twitch account found"),
     );
 

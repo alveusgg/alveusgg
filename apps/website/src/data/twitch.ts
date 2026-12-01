@@ -21,7 +21,7 @@ export const scopeLabels = {
 
 export type Scope = keyof typeof scopeLabels;
 
-// Chat alerts the website's bot can post, picked per channel in the Twitch admin
+// Chat alerts that can be turned on per channel in the Twitch admin
 export const chatAlertLabels = {
   WISHLIST_DONATION: "Wishlist donations",
 } as const satisfies Record<ChatAlertType, string>;
