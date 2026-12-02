@@ -13,19 +13,25 @@
     "url": "https://github.com/alveusgg/alveusgg/issues"
   },
   "scripts": {
-    "generate": "openapi-ts && prettier --write src/generated",
+    "generate": "kubb generate --no-lockfile && prettier --write src/generated",
     "types": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest"
   },
   "exports": {
-    ".": "./src/generated/index.ts",
+    ".": "./src/index.ts",
     "./client": "./src/client.ts",
-    "./zod": "./src/generated/zod.gen.ts"
+    "./zod": "./src/generated/zod.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@hey-api/openapi-ts": "^0.99.0",
+    "@kubb/adapter-oas": "^5.29.3",
+    "@kubb/cli": "^5.29.3",
+    "@kubb/core": "^5.29.3",
+    "@kubb/parser-ts": "^5.29.3",
+    "@kubb/plugin-fetch": "^6.7.5",
+    "@kubb/plugin-ts": "^6.0.5",
+    "@kubb/plugin-zod": "^5.13.5",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-import-resolver-typescript": "^4.4.5",
