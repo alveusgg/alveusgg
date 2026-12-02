@@ -577,61 +577,38 @@ const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
           className="pointer-events-none absolute -top-44 right-0 z-10 hidden h-auto w-1/2 max-w-40 drop-shadow-md select-none lg:block 2xl:-top-52 2xl:max-w-48"
         />
 
-        <Section containerClassName="space-y-8">
-          <div className="grid grid-cols-1 justify-items-start gap-4 lg:grid-cols-2 lg:grid-rows-auto-3">
-            <Heading
-              level={2}
-              id="merch"
-              link
-              className="my-0 self-baseline lg:col-start-1 lg:row-start-1"
-            >
-              Alveus Merch
-            </Heading>
+        <Section>
+          <div className="flex flex-col gap-8 lg:flex-row-reverse lg:items-center">
+            <div className="flex flex-col items-center gap-4 text-center lg:w-2/5 lg:items-start lg:text-left">
+              <Heading level={2} id="merch" link className="my-0">
+                Merch + Plushies
+              </Heading>
 
-            <div className="space-y-2 lg:col-start-1 lg:row-start-2">
-              <p>
-                Grab yourself some high-quality merch and support Alveus in your
-                home or when you&apos;re out and about!
+              <p className="max-w-2xl">
+                Grab yourself some high-quality merch to support Alveus in your
+                home or when you&apos;re out and about, or have your very own
+                ambassador at home with our soft and cuddly plushies!
+              </p>
+
+              <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row lg:flex-wrap">
+                <Button href="/merch" external filled>
+                  Explore Merch Collection
+                </Button>
+                <Button href="/plushies" external>
+                  Buy Ambassador Plushies
+                </Button>
+              </div>
+
+              <p className="mt-4 text-alveus-green italic lg:mt-0">
+                All proceeds go directly into Alveus and the support + care of
+                our educational ambassadors!
               </p>
             </div>
 
-            <Button
-              href="/merch"
-              external
-              className="lg:col-start-1 lg:row-start-3"
-            >
-              Explore Merch Collection
-            </Button>
-
-            <Heading
-              level={3}
-              className="my-0 self-baseline text-xl lg:col-start-2 lg:row-start-1"
-            >
-              + Plushies
-            </Heading>
-
-            <div className="space-y-2 lg:col-start-2 lg:row-start-2">
-              <p>
-                Or, have your very own ambassador in your home with our soft and
-                cuddly plushies!
-              </p>
+            <div className="min-w-0 lg:w-3/5">
+              <MerchCarousel />
             </div>
-
-            <Button
-              href="/plushies"
-              external
-              className="lg:col-start-2 lg:row-start-3"
-            >
-              Buy Ambassador Plushies
-            </Button>
           </div>
-
-          <MerchCarousel more />
-
-          <p className="text-center text-alveus-green italic">
-            All proceeds go directly into Alveus and the support + care of our
-            educational ambassadors!
-          </p>
         </Section>
       </div>
 
