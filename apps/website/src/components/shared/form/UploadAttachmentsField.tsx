@@ -26,11 +26,12 @@ import {
 
 import useFileDragAndDrop from "@/hooks/files/drop";
 
+import Modal from "@/components/content/Modal";
+
 import IconLoading from "@/icons/IconLoading";
 import IconUploadFiles from "@/icons/IconUploadFiles";
 
 import { MessageBox } from "../MessageBox";
-import { ModalDialog } from "../ModalDialog";
 import { Button, defaultButtonClasses } from "./Button";
 
 export type FileReference =
@@ -403,12 +404,13 @@ export const UploadAttachmentsField = ({
         </Button>
       </div>
 
-      <ModalDialog
-        isOpen={isImageConverting}
-        closeModal={() => setIsImageConverting(false)}
+      <Modal
+        open={isImageConverting}
+        onClose={() => setIsImageConverting(false)}
         title={
           imageConversionError ? "Image conversion failed" : "Converting image"
         }
+        slim
       >
         <div className="flex flex-row items-center justify-center gap-2">
           {imageConversionError && (
@@ -423,7 +425,7 @@ export const UploadAttachmentsField = ({
             </>
           )}
         </div>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 };
