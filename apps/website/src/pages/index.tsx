@@ -578,19 +578,10 @@ const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
         />
 
         <Section>
-          <div
-            id="merch"
-            className="flex scroll-mt-16 flex-col gap-8 lg:flex-row lg:items-center"
-          >
-            <div className="min-w-0 lg:w-3/5">
-              <MerchCarousel />
-            </div>
-
+          <div className="flex flex-col gap-8 lg:flex-row-reverse lg:items-center">
             <div className="flex flex-col items-center gap-4 text-center lg:w-2/5 lg:items-start lg:text-left">
-              <Heading level={2} className="my-0">
-                <Link href="#merch" custom>
-                  Merch + Plushies
-                </Link>
+              <Heading level={2} id="merch" link className="my-0">
+                Merch + Plushies
               </Heading>
 
               <p className="max-w-2xl">
@@ -612,6 +603,10 @@ const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
                 All proceeds go directly into Alveus and the support + care of
                 our educational ambassadors!
               </p>
+            </div>
+
+            <div className="min-w-0 lg:w-3/5">
+              <MerchCarousel />
             </div>
           </div>
         </Section>
