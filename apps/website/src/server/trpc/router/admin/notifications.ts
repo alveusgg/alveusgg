@@ -8,6 +8,7 @@ import { env } from "@/env";
 
 import {
   cancelNotification,
+  getNotificationById,
   getRecentNotifications,
 } from "@/server/db/notifications";
 import {
@@ -74,6 +75,66 @@ export const adminNotificationsRouter = router({
 
       const notification = await createNotification(input);
       waitUntil(sendNotification(notification));
+    }),
+
+  getNotification: permittedProcedure
+    .input(z.cuid())
+    .query(async ({ input }) => {
+      const notification = await getNotificationById(input);
+      if (!notification) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Notification not found",
+        });
+      }
+      return notification;
+    }),
+
+  editNotification: permittedProcedure
+    .input(
+      z.object({
+        id: z.cuid(),
+        tag: z.string().min(2).max(100).nullable(),
+        title: z.string().nullable(),
+        text: z.string().max(200),
+        linkUrl: z.union([z.literal(""), z.string().trim().url()]).nullable(),
+        imageUrl: z.url().nullable(),
+        vodUrl: z.url().nullable(),
+        fileStorageObjectId: z.cuid().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!(await getNotificationById(input.id))) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Notification not found",
+        });
+      }
+
+      if (input.fileStorageObjectId) {
+        const { error } = await checkAndFixUploadedImageFileStorageObject(
+          input.fileStorageObjectId,
+        );
+        if (error) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Error checking file storage object: ${error}`,
+          });
+        }
+      }
+
+      await prisma.notification.update({
+        where: { id: input.id, canceledAt: null },
+        data: {
+          tag: input.tag,
+          title: input.title,
+          message: input.text,
+          linkUrl: input.linkUrl || null,
+          imageUrl: input.imageUrl,
+          vodUrl: input.vodUrl,
+        },
+      });
+      await ctx.res.revalidate(`/notifications/${input.id}`);
     }),
 
   getStats: permittedProcedure.query(async () => {
