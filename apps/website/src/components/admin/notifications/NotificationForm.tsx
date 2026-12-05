@@ -98,6 +98,7 @@ export function NotificationForm({
   const [existingImageUrl, setExistingImageUrl] = useState(
     notification?.imageUrl,
   );
+  const [imageLink, setImageLink] = useState("");
 
   const submit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -105,7 +106,10 @@ export function NotificationForm({
       if (imageAttachmentData.isBusy || mutation.isPending) return;
 
       const data = new FormData(event.currentTarget);
-      const imageUrl = image?.status === "upload.done" ? image.url : undefined;
+      const imageUrl =
+        image?.status === "upload.done"
+          ? image.url
+          : imageLink.trim() || undefined;
       const fileStorageObjectId =
         image?.status === "upload.done" ? image.fileStorageObjectId : undefined;
       const channels = data.getAll("channel").map(String);
@@ -143,6 +147,7 @@ export function NotificationForm({
       notification,
       editNotification,
       existingImageUrl,
+      imageLink,
       createNotification,
     ],
   );
@@ -261,39 +266,53 @@ export function NotificationForm({
               </Button>
             </div>
           ) : (
-            <UploadAttachmentsField
-              label="Image"
-              {...imageAttachmentData}
-              maxNumber={1}
-              upload={upload}
-              allowedFileTypes={imageMimeTypes}
-              maxFileSize={maxImageUploadSize}
-              resizeImageOptions={resizeImageOptions}
-              renderAttachment={(props) => (
-                <ImageUploadAttachment {...props}>
-                  <div className="flex h-full flex-col items-start justify-center">
-                    <Button
-                      size="small"
-                      width="auto"
-                      onClick={() =>
-                        imageAttachmentData.dispatch({
-                          type: "remove",
-                          id: props.fileReference.id,
-                        })
-                      }
-                      disabled={props.disabled}
-                    >
-                      <IconTrash className="size-5" />
-                      Remove
-                    </Button>
-                  </div>
-                </ImageUploadAttachment>
-              )}
-            />
+            <Fieldset legend="Image">
+              <TextField
+                label="Image URL"
+                name="imageUrl"
+                inputMode="url"
+                type="url"
+                pattern="https?://.*"
+                inputClassName="font-mono"
+                value={imageLink}
+                onChange={setImageLink}
+                isDisabled={!!image || imageAttachmentData.isBusy}
+              />
+              <UploadAttachmentsField
+                label="or, Image upload"
+                {...imageAttachmentData}
+                disabled={!!imageLink.trim()}
+                maxNumber={1}
+                upload={upload}
+                allowedFileTypes={imageMimeTypes}
+                maxFileSize={maxImageUploadSize}
+                resizeImageOptions={resizeImageOptions}
+                renderAttachment={(props) => (
+                  <ImageUploadAttachment {...props}>
+                    <div className="flex h-full flex-col items-start justify-center">
+                      <Button
+                        size="small"
+                        width="auto"
+                        onClick={() =>
+                          imageAttachmentData.dispatch({
+                            type: "remove",
+                            id: props.fileReference.id,
+                          })
+                        }
+                        disabled={props.disabled}
+                      >
+                        <IconTrash className="size-5" />
+                        Remove
+                      </Button>
+                    </div>
+                  </ImageUploadAttachment>
+                )}
+              />
+            </Fieldset>
           )}
 
           <TextField
-            label="VoD"
+            label="VoD URL"
             name="vodUrl"
             inputMode="url"
             type="url"
