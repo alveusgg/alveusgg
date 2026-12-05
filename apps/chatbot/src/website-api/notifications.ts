@@ -8,13 +8,17 @@ type NotificationData = z.infer<typeof notificationSchema>;
 // TODO: move API data schema into a shared package for website and chatbot
 const dateSchema = z.string().pipe(z.coerce.date());
 
+export const notificationTitleMaxLength = 100;
+export const notificationTextMaxLength = 180;
+export const notificationUrlMaxLength = 191;
+
 export const notificationSchema = z.object({
   tag: z.string(),
-  text: z.string().optional(),
-  title: z.string().optional(),
-  linkUrl: z.url().optional(),
-  imageUrl: z.url().optional(),
-  vodUrl: z.url().optional(),
+  text: z.string().max(notificationTextMaxLength).optional(),
+  title: z.string().max(notificationTitleMaxLength).optional(),
+  linkUrl: z.url().max(notificationUrlMaxLength).optional(),
+  imageUrl: z.url().max(notificationUrlMaxLength).optional(),
+  vodUrl: z.url().max(notificationUrlMaxLength).optional(),
   scheduledStartAt: dateSchema.optional(),
   scheduledEndAt: dateSchema.optional(),
   isPush: z.boolean().optional(),
