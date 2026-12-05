@@ -9,6 +9,7 @@ import { type IconProps } from "@/icons/BaseIcon";
 import IconBuildingLibrary from "@/icons/IconBuildingLibrary";
 import IconGift from "@/icons/IconGift";
 import IconHeart from "@/icons/IconHeart";
+import IconPencil from "@/icons/IconPencil";
 import IconPresentationChartLine from "@/icons/IconPresentationChartLine";
 
 import murals from "./murals";
@@ -223,7 +224,14 @@ export const mainNavStructure: NavStructure = {
         link: "/donate/giving-block",
         external: true,
         icon: IconPresentationChartLine,
-        description: "Donate via The Giving Block",
+        description: "Donate via The Giving Block.",
+      },
+      manage: {
+        title: "Manage Donations",
+        link: "/donate/manage",
+        external: true,
+        icon: IconPencil,
+        description: "Edit recurring gifts and view history.",
       },
     },
   },
