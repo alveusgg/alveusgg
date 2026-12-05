@@ -10,6 +10,9 @@ import {
   notificationChannels,
   notificationLinkDefault,
   notificationLinkSuggestions,
+  notificationTextMaxLength,
+  notificationTitleMaxLength,
+  notificationUrlMaxLength,
 } from "@/data/notifications";
 
 import {
@@ -210,21 +213,21 @@ export function NotificationForm({
           </SelectBoxField>
 
           <TextField
-            label={notification ? "Title" : "Title (100 chars)"}
+            label={`Title (${notificationTitleMaxLength} chars)`}
             name="title"
             isRequired={!notification}
             minLength={1}
-            maxLength={notification ? undefined : 100}
+            maxLength={notificationTitleMaxLength}
             value={title}
             onChange={(value) => setTitle(value)}
           />
 
           <TextAreaField
-            label={`Message text (${notification ? 200 : 180} chars)`}
+            label={`Message text (${notificationTextMaxLength} chars)`}
             name="text"
             isRequired={!notification}
             minLength={notification ? undefined : 2}
-            maxLength={notification ? 200 : 180}
+            maxLength={notificationTextMaxLength}
             value={text}
             onChange={(value) => setText(value)}
           />
@@ -237,6 +240,7 @@ export function NotificationForm({
             list="notification-link-suggestions"
             showResetButton={true}
             pattern="https?://.*"
+            maxLength={notificationUrlMaxLength}
             inputClassName="font-mono"
             value={link}
             onChange={(value) => setLink(value)}
@@ -273,6 +277,7 @@ export function NotificationForm({
                 inputMode="url"
                 type="url"
                 pattern="https?://.*"
+                maxLength={notificationUrlMaxLength}
                 inputClassName="font-mono"
                 value={imageLink}
                 onChange={setImageLink}
@@ -318,6 +323,7 @@ export function NotificationForm({
             type="url"
             showResetButton={true}
             pattern="https?://.*"
+            maxLength={notificationUrlMaxLength}
             inputClassName="font-mono"
             value={notification ? vodUrl : undefined}
             onChange={notification ? setVodUrl : undefined}

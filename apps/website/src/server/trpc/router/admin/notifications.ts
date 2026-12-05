@@ -27,6 +27,11 @@ import {
   imageUploadInputSchema,
 } from "@/server/utils/file-storage";
 
+import {
+  notificationTextMaxLength,
+  notificationTitleMaxLength,
+  notificationUrlMaxLength,
+} from "@/data/notifications";
 import { permissions } from "@/data/permissions";
 
 import { inputValueDatetimeLocalToUtc } from "@/utils/datetime-local";
@@ -47,11 +52,16 @@ export const adminNotificationsRouter = router({
     .input(
       z.object({
         tag: z.string().min(2).max(100),
-        text: z.string().max(200).optional(),
-        title: z.string(),
-        linkUrl: z.union([z.literal(""), z.string().trim().url()]).optional(),
-        imageUrl: z.url().optional(),
-        vodUrl: z.url().optional(),
+        text: z.string().max(notificationTextMaxLength).optional(),
+        title: z.string().max(notificationTitleMaxLength),
+        linkUrl: z
+          .union([
+            z.literal(""),
+            z.string().trim().url().max(notificationUrlMaxLength),
+          ])
+          .optional(),
+        imageUrl: z.url().max(notificationUrlMaxLength).optional(),
+        vodUrl: z.url().max(notificationUrlMaxLength).optional(),
         scheduledStartAt: localDatetimeAsDateSchema.optional(),
         scheduledEndAt: localDatetimeAsDateSchema.optional(),
         fileStorageObjectId: z.cuid().optional(),
@@ -95,11 +105,16 @@ export const adminNotificationsRouter = router({
       z.object({
         id: z.cuid(),
         tag: z.string().min(2).max(100).nullable(),
-        title: z.string().nullable(),
-        text: z.string().max(200),
-        linkUrl: z.union([z.literal(""), z.string().trim().url()]).nullable(),
-        imageUrl: z.url().nullable(),
-        vodUrl: z.url().nullable(),
+        title: z.string().max(notificationTitleMaxLength).nullable(),
+        text: z.string().max(notificationTextMaxLength),
+        linkUrl: z
+          .union([
+            z.literal(""),
+            z.string().trim().url().max(notificationUrlMaxLength),
+          ])
+          .nullable(),
+        imageUrl: z.url().max(notificationUrlMaxLength).nullable(),
+        vodUrl: z.url().max(notificationUrlMaxLength).nullable(),
         fileStorageObjectId: z.cuid().optional(),
       }),
     )
