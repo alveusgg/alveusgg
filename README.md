@@ -131,7 +131,7 @@ Hey there! Welcome to Alveus.gg! There's a few ways that you can help contribute
 
 ### Prerequisite
 
-If you aren't working on features related to Twitch authentication, you can set the `DISABLE_ADMIN_AUTH` to `true` in your `apps/website/.env` file (see step 6 and 6.i) in order to use the admin dashboard immediately. Otherwise, create a [Twitch application](https://dev.twitch.tv/console/apps/create), setting the OAuth callback to be `http://localhost:3000/api/auth/callback/twitch`. Note down your client ID and client secret.
+If you aren't working on features related to Twitch authentication, you can set the `DISABLE_ADMIN_AUTH` to `true` in your `apps/website/.env` file (see step 6 and 7.i) in order to use the admin dashboard immediately. Otherwise, create a [Twitch application](https://dev.twitch.tv/console/apps/create), setting the OAuth callback to be `http://localhost:3000/api/auth/callback/twitch`. Note down your client ID and client secret.
 
 ### Local development
 
@@ -142,18 +142,14 @@ If you aren't working on features related to Twitch authentication, you can set 
    2. Create a [GitHub personal access token (classic)](https://github.com/settings/tokens/new) with the `read:packages` scope and use it as the password when prompted
 4. Install dependencies: `pnpm install --frozen-lockfile`
 5. Run `docker compose up -d` from within `apps/website` to start a local MySQL database, Redis, and an S3 bucket.
-6. Copy `apps/website/.env.example` to `apps/website/.env` and open your copy in a text editor and fill it:
+6. Run `./bootstrap.sh` from the main directory to fill out the environment variables
+7. In `apps/website/.env`:
    1. If your feature is not related to Twitch authentication, you can set `DISABLE_ADMIN_AUTH` to `true` in order to use the admin dashboard without authentication. Otherwise, fill in `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` as mentioned above.
    2. The vapid keys for web notifications have to be generated using `pnpx web-push generate-vapid-keys`
-   3. The Next Auth secret (`NEXTAUTH_SECRET`) and Vercel Cron Secret (`CRON_SECRET`) have to be filled with 32-byte Base64-encoded secrets. See [Generate secrets](#generate-secrets) below. For `TRPC_API_SHARED_KEY`, prefix each 32-byte Base64-encoded secret with a label and colon, separating entries with commas, e.g. `donations:<secret>,chatbot:<different-secret>`. See [Connected system keys](#connected-system-keys) below.
-   4. The data encryption passphrase (`DATA_ENCRYPTION_PASSPHRASE`) has to be filled with a 24-byte Base64-encoded secret. See [Generate secrets](#generate-secrets) below.
-      - The data encryption keys (`DATA_ENCRYPTION_KEYS`) have to be filled with a key id and a 32-byte Base64-encoded secret, e.g. `k1:<secret>`, and the blind index key (`DATA_BLIND_INDEX_KEY`) with a 32-byte Base64-encoded secret. See [Data encryption keys](#data-encryption-keys) below.
-   5. You may define a Weather API key (`WEATHER_API_KEY`) to use the weather API and stream overlay. See [Weather API](#weather-api) below.
-   6. If you are using Twitch authentication, you may define privileged users once they have signed in in the `SUPER_USER_IDS` variable with their CUID (using comma separated values)
-7. Copy `apps/database/.env.example` to `apps/database/.env`
-8. Copy `apps/donations/worker/.env.example` to `apps/donations/worker/.env`
-   1. Copy only the secret from the donations worker's labeled entry in `TRPC_API_SHARED_KEY` from `apps/website/.env` as the value for `SHARED_KEY`. Set the website's `DONATIONS_MANAGER_API_KEY_LABEL` to that entry's label.
-   2. Set a secret for Twitch EventSub as the value for `TWITCH_SUBSCRIPTION_SECRET`. See [Twitch EventSub secrets](https://dev.twitch.tv/docs/eventsub/eventsub-secret) for more info. This is used to verify that incoming EventSub webhooks are actually from Twitch.
+   3. You may define a Weather API key (`WEATHER_API_KEY`) to use the weather API and stream overlay. See [Weather API](#weather-api) below.
+   4. If you are using Twitch authentication, you may define privileged users once they have signed in in the `SUPER_USER_IDS` variable with their CUID (using comma separated values)
+8. In `apps/donations/worker/.env`
+   1. Set a secret for Twitch EventSub as the value for `TWITCH_SUBSCRIPTION_SECRET`. See [Twitch EventSub secrets](https://dev.twitch.tv/docs/eventsub/eventsub-secret) for more info. This is used to verify that incoming EventSub webhooks are actually from Twitch.
 9. Push the database schema to the new database using `pnpm prisma db push` from within `apps/database`.
 10. Start the dev server using `pnpm dev` from within `apps/website`
 11. The website should be running at `http://localhost:3000/` (open in browser)
@@ -230,7 +226,7 @@ For the Neon CRM donation embed to load successfully, the site needs to be runni
 
 You only need these when working on the chat bot or on donations and the pixel mural.
 
-- **Chat bot**: Copy `apps/chatbot/.env.example` to `apps/chatbot/.env`. Set `SHARED_KEY` to only the secret from the chatbot's labeled entry in the website's `TRPC_API_SHARED_KEY`, and fill in the same Twitch client ID and secret as the website. The bot reads its Twitch token from the database, but a normal sign-in only grants basic scopes. So first sign in to your local website as the bot account (`BOT_USER_ID`) using the _Log in_ button under _Provide auth_ on the admin Twitch API page (`/admin/twitch`), which also grants the chat scopes (`chat:read` and `chat:edit`). That page is admin-only, so set `DISABLE_ADMIN_AUTH` to `true` (see step 6.i) or add your user to `SUPER_USER_IDS` before opening it. Then start it using `pnpm start` from within `apps/chatbot`.
+- **Chat bot**: `bootstrap.sh` (step 6 above) creates `apps/chatbot/.env` with `SHARED_KEY` set to the secret from the chatbot's labeled entry in the website's `TRPC_API_SHARED_KEY`. Fill in the same Twitch client ID and secret as the website. The bot reads its Twitch token from the database, but a normal sign-in only grants basic scopes. So first sign in to your local website as the bot account (`BOT_USER_ID`) using the _Log in_ button under _Provide auth_ on the admin Twitch API page (`/admin/twitch`), which also grants the chat scopes (`chat:read` and `chat:edit`). That page is admin-only, so set `DISABLE_ADMIN_AUTH` to `true` (see step 7.i) or add your user to `SUPER_USER_IDS` before opening it. Then start it using `pnpm start` from within `apps/chatbot`.
 - **Donations worker**: After step 8 above, start it using `pnpm dev` from within `apps/donations/worker`. It runs at `http://localhost:8787`. To have the worker save donations to your local website, set `SITE_URL` to `http://localhost:3000` in `apps/donations/worker/.env`. To connect the website to the worker for the pixel mural, set `NEXT_PUBLIC_DONATIONS_MANAGER_URL` to `http://localhost:8787` in `apps/website/.env`.
 
 ## Production deployment
