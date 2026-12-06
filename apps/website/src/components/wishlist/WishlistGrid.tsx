@@ -1,14 +1,17 @@
-import type { inferRouterOutputs } from "@trpc/server";
 import Image from "next/image";
 
-import type { AppRouter } from "@/server/trpc/router/_app";
+import type { PublicWishlist } from "@/server/db/wishlist";
 
 import { classes } from "@/utils/classes";
-import { getPartialTargetCents } from "@/utils/wishlist";
-
-import useLocaleString from "@/hooks/locale";
+import {
+  formatPrice,
+  getPartialTargetCents,
+  isFullPriceDonatable,
+  parsePriceCents,
+} from "@/utils/wishlist";
 
 import Box from "@/components/content/Box";
+import Button from "@/components/content/Button";
 import Link from "@/components/content/Link";
 import Progress from "@/components/content/Progress";
 import WishlistDonateButton from "@/components/wishlist/WishlistDonateButton";
@@ -17,12 +20,10 @@ import IconCheckCircle from "@/icons/IconCheckCircle";
 import IconGift from "@/icons/IconGift";
 
 // Public items only: the public query never includes admin-only fields like notes
-export type PublicWishlistItem =
-  inferRouterOutputs<AppRouter>["wishlist"]["getPublicItems"][number];
+export type PublicWishlistItem = PublicWishlist["items"][number];
 
 interface Props {
   items: PublicWishlistItem[];
-  loading?: boolean;
 }
 
 const PRIORITY_LABEL: Record<string, { label: string; cls: string }> = {
@@ -64,45 +65,21 @@ function GoalProgress({
   goalCents: number;
 }) {
   const percent = percentOf(raisedCents, goalCents);
-  const raised = useLocaleString(Math.round(raisedCents / 100));
-  const goal = useLocaleString(Math.round(goalCents / 100));
   return (
     <div>
-      <ProgressText label={`$${raised} of $${goal} raised`} percent={percent} />
+      <ProgressText
+        label={`${formatPrice(raisedCents)} of ${formatPrice(goalCents)} raised`}
+        percent={percent}
+      />
       <Progress progress={percent} className="h-6" />
     </div>
   );
 }
 
-function SkeletonCard() {
-  return (
-    <Box className="flex animate-pulse flex-col gap-3 p-0">
-      <div className="h-44 bg-alveus-green-100" />
-      <div className="flex flex-col gap-2 p-4">
-        <div className="h-3 w-1/3 rounded-sm bg-alveus-green-100" />
-        <div className="h-4 w-3/4 rounded-sm bg-alveus-green-100" />
-        <div className="mt-2 h-10 rounded-xl bg-alveus-green-100" />
-      </div>
-    </Box>
-  );
-}
-
-const SKELETON_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"];
-
 const gridClasses =
   "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 
-export default function WishlistGrid({ items, loading }: Props) {
-  if (loading) {
-    return (
-      <div className={gridClasses}>
-        {SKELETON_KEYS.map((key) => (
-          <SkeletonCard key={key} />
-        ))}
-      </div>
-    );
-  }
-
+export default function WishlistGrid({ items }: Props) {
   return (
     <ul className={gridClasses}>
       {items.map((item) => {
@@ -115,6 +92,12 @@ export default function WishlistGrid({ items, loading }: Props) {
           ? getPartialTargetCents(item)
           : null;
         const goalCents = isGoal ? item.goalAmountCents : partialTargetCents;
+        const priceCents = isGoal ? null : parsePriceCents(item.price);
+        const isUnavailable =
+          !isGoal &&
+          (item.allowPartialDonations
+            ? partialTargetCents == null
+            : !isFullPriceDonatable(item));
 
         return (
           <li key={item.id}>
@@ -170,8 +153,8 @@ export default function WishlistGrid({ items, loading }: Props) {
                   <p className="line-clamp-3 text-sm">{item.description}</p>
                 )}
 
-                {!isGoal && item.price && (
-                  <p className="font-semibold">{item.price}</p>
+                {priceCents != null && (
+                  <p className="font-semibold">{formatPrice(priceCents)}</p>
                 )}
 
                 {goalCents != null ? (
@@ -194,11 +177,21 @@ export default function WishlistGrid({ items, loading }: Props) {
                       <IconCheckCircle className="size-5" />
                       Fully funded, thank you!
                     </p>
+                  ) : isUnavailable ? (
+                    <Button
+                      as="button"
+                      type="button"
+                      filled
+                      disabled
+                      className="w-full text-base"
+                    >
+                      Unavailable
+                    </Button>
                   ) : (
                     <WishlistDonateButton
                       itemId={item.id}
                       itemTitle={item.title}
-                      suggestedAmount={isGoal ? null : item.price}
+                      priceCents={priceCents}
                       remainingCents={
                         partialTargetCents != null
                           ? Math.max(

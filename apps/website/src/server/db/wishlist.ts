@@ -1,23 +1,30 @@
 import { TRPCError } from "@trpc/server";
+import type { NextApiResponse } from "next";
 
 import { Prisma, prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
 
 import { logWishlistDonationToNeon } from "@/server/apis/neon-crm";
+import { sendChatMessage } from "@/server/apis/twitch";
+import { getAlertsUserAccount } from "@/server/db/twitch-channels";
 import {
   checkAndFixUploadedImageFileStorageObject,
   deleteFileStorageObject,
   getViewUrlForFileStorageObjectKey,
 } from "@/server/utils/file-storage";
+import { captureException } from "@/server/utils/sentry";
 
 import {
   notifyWishlistDonation,
   notifyWishlistItemFunded,
+  notifyWishlistItemNeedsTarget,
   notifyWishlistPaymentIssue,
 } from "@/utils/discord";
+import { getShortBaseUrl } from "@/utils/short-url";
 import {
   type PAYMENT_ISSUE_STATUSES,
+  formatPrice,
   getPartialTargetCents,
   parsePriceCents,
 } from "@/utils/wishlist";
@@ -30,6 +37,101 @@ export function getWishlistItemImageUrl(
   return fileStorageObject
     ? String(getViewUrlForFileStorageObjectKey(fileStorageObject.key))
     : null;
+}
+
+const publicItemWhere = { status: { not: "ARCHIVED" } } as const;
+
+/**
+ * Everything the public wishlist page shows. The three queries run in
+ * parallel, since loading categories and images as relations of the items
+ * waits for the items first, adding a database round trip.
+ */
+export async function getPublicWishlist() {
+  const [items, categories, images] = await Promise.all([
+    // Explicit select: `notes` is admin-only and must never reach the
+    // public API, even if new internal-only columns get added later.
+    prisma.wishlistItem.findMany({
+      where: publicItemWhere,
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        fileStorageObjectId: true,
+        itemType: true,
+        url: true,
+        price: true,
+        quantity: true,
+        quantityFulfilled: true,
+        goalAmountCents: true,
+        raisedAmountCents: true,
+        allowPartialDonations: true,
+        priority: true,
+        status: true,
+        sortOrder: true,
+        categoryId: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: [
+        { sortOrder: "asc" },
+        { priority: "desc" },
+        { createdAt: "desc" },
+      ],
+    }),
+    // Includes archived categories, so their items keep the category badge
+    prisma.wishlistCategory.findMany({
+      where: { items: { some: publicItemWhere } },
+      orderBy: { sortOrder: "asc" },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        archivedAt: true,
+        _count: { select: { items: { where: publicItemWhere } } },
+      },
+    }),
+    prisma.fileStorageObject.findMany({
+      where: { wishlistItem: { is: publicItemWhere } },
+      select: { id: true, key: true },
+    }),
+  ]);
+
+  const categoriesById = new Map(
+    categories.map(({ id, name, slug }) => [id, { id, name, slug }]),
+  );
+  const imagesById = new Map(images.map((image) => [image.id, image]));
+
+  return {
+    // Resolved here, so clients get a single image URL and no storage keys
+    items: items.map(({ fileStorageObjectId, ...item }) => ({
+      ...item,
+      category:
+        (item.categoryId && categoriesById.get(item.categoryId)) || null,
+      imageUrl: getWishlistItemImageUrl(
+        (fileStorageObjectId && imagesById.get(fileStorageObjectId)) || null,
+      ),
+    })),
+    // Archived categories are not offered as filters
+    categories: categories
+      .filter((category) => category.archivedAt === null)
+      .map(({ archivedAt: _, ...category }) => category),
+  };
+}
+
+export type PublicWishlist = Awaited<ReturnType<typeof getPublicWishlist>>;
+
+/**
+ * Regenerates the public wishlist page after its items or categories change.
+ * The change is already saved, so a failure is only reported, and the page
+ * catches up with the next change or its hourly regeneration.
+ */
+export async function revalidateWishlistPage(res: NextApiResponse) {
+  try {
+    await res.revalidate("/wishlist");
+  } catch (err) {
+    console.error("Failed to revalidate /wishlist", err);
+    captureException(err);
+  }
 }
 
 // Checks that an upload is a valid wishlist image before it is linked to an item
@@ -156,6 +258,47 @@ const donationOrderSql = () => {
   };
 };
 
+// Thanks the donor in the chat of each channel with wishlist alerts turned on
+// in the Twitch admin, like the pixel unlock messages. Only the name the donor gave is shown, since
+// the form says it may be on stream.
+async function sendWishlistDonationChatMessages({
+  donorName,
+  amountCents,
+  itemTitle,
+}: {
+  donorName: string | null;
+  amountCents: number;
+  itemTitle: string;
+}) {
+  const chatChannels = await prisma.twitchChannelChatAlert.findMany({
+    where: { alert: "WISHLIST_DONATION" },
+    select: { channelId: true },
+  });
+  if (chatChannels.length === 0) return;
+
+  const alertsUser = await getAlertsUserAccount();
+  const name = donorName?.replace(/\s+/g, " ").trim() || "Anonymous";
+  const message = `alveusLove ${name} donated ${formatPrice(amountCents)} towards ${itemTitle}! ${getShortBaseUrl()}/wishlist`;
+  await Promise.all(
+    chatChannels.map(async ({ channelId }) => {
+      try {
+        await sendChatMessage(
+          alertsUser.accessToken,
+          alertsUser.userId,
+          channelId,
+          message,
+        );
+      } catch (err) {
+        console.error(
+          `Twitch chat message in channel ${channelId} failed (non-fatal):`,
+          err,
+        );
+        captureException(err, { tags: { "twitch.channel": channelId } });
+      }
+    }),
+  );
+}
+
 export type WishlistCapture = {
   paypalOrderId: string;
   captureId: string;
@@ -247,6 +390,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
         order,
         excessAmount: credit.excessCents / 100,
         justFunded: credit.justFunded,
+        needsTarget: false,
       } as const;
     }
 
@@ -304,6 +448,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       order,
       excessAmount: 0,
       justFunded: false,
+      needsTarget: item.allowPartialDonations,
     } as const;
   });
 
@@ -321,6 +466,7 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
     });
   } catch (err) {
     console.error("Discord notify failed (non-fatal):", err);
+    captureException(err);
   }
 
   if (result.justFunded) {
@@ -331,7 +477,34 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       });
     } catch (err) {
       console.error("Discord funded alert failed (non-fatal):", err);
+      captureException(err);
     }
+  }
+
+  // Credited in full without a cap, so staff check the item
+  if (result.needsTarget) {
+    try {
+      await notifyWishlistItemNeedsTarget({
+        webhookUrl: env.DISCORD_WISHLIST_WEBHOOK_URL,
+        itemTitle: order.wishlistItem.title,
+        paypalOrderId: order.paypalOrderId,
+        amount: capture.amount,
+      });
+    } catch (err) {
+      console.error("Discord target alert failed (non-fatal):", err);
+      captureException(err);
+    }
+  }
+
+  try {
+    await sendWishlistDonationChatMessages({
+      donorName: order.donorName,
+      amountCents,
+      itemTitle: order.wishlistItem.title,
+    });
+  } catch (err) {
+    console.error("Twitch chat messages failed (non-fatal):", err);
+    captureException(err);
   }
 
   // A Neon failure is logged and never fails or rolls back the donation.
@@ -340,8 +513,10 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       captureId: capture.captureId,
       capturedAt,
       amount: capture.amount,
+      excessAmount: result.excessAmount,
       email: capture.payerEmail ?? order.donorEmail,
       name: capture.payerName ?? order.donorName,
+      itemId: order.wishlistItem.id,
       itemTitle: order.wishlistItem.title,
     });
     if (neonDonationId) {
@@ -355,6 +530,8 @@ export async function recordWishlistCapture(capture: WishlistCapture) {
       `Neon CRM log failed for PayPal capture ${capture.captureId} (donation still recorded):`,
       err,
     );
+    // The donation has to be added to Neon by hand
+    captureException(err, { tags: { "paypal.capture": capture.captureId } });
   }
 
   return result;
@@ -414,6 +591,7 @@ export async function recordWishlistPaymentIssue(issue: WishlistPaymentIssue) {
     });
   } catch (err) {
     console.error("Discord payment issue alert failed (non-fatal):", err);
+    captureException(err);
   }
 
   return { status: "updated", order } as const;

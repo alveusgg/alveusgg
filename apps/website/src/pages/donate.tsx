@@ -32,6 +32,7 @@ import IconEnvelope from "@/icons/IconEnvelope";
 import IconLock from "@/icons/IconLock";
 import IconMapPin from "@/icons/IconMapPin";
 import IconPaw from "@/icons/IconPaw";
+import IconPencil from "@/icons/IconPencil";
 
 import { ambassadorImageHover } from "./ambassadors";
 
@@ -50,6 +51,23 @@ const supportItems = [
   {
     icon: IconMapPin,
     text: "Develop high quality animal enclosures and staff facilities",
+  },
+];
+
+const linkItems = [
+  {
+    icon: IconPencil,
+    title: "Manage your donations",
+    text: "Edit recurring gifts and view history",
+    href: "/donate/manage",
+    external: true,
+  },
+  {
+    icon: IconEnvelope,
+    title: "Questions about giving?",
+    text: "We're here to help",
+    href: "/contact-us",
+    external: false,
   },
 ];
 
@@ -126,7 +144,10 @@ const DonatePage: NextPage = () => {
         <div className="flex w-full min-w-0 flex-col gap-8 lg:flex-1">
           <Box
             dark
-            className="-mt-24 w-full overflow-visible bg-alveus-green-900 shadow-2xl before:pointer-events-none before:absolute before:inset-0 before:-scale-y-100 before:rounded-xl before:shadow-2xl"
+            className={classes(
+              "-mt-24 w-full overflow-visible bg-alveus-green-900 shadow-2xl before:pointer-events-none before:absolute before:inset-0 before:-scale-y-100 before:rounded-xl before:shadow-2xl",
+              !consent.neon && "lg:flex lg:grow lg:flex-col",
+            )}
           >
             <div className="mb-8 flex flex-wrap items-baseline-last justify-between gap-2">
               <div>
@@ -144,28 +165,35 @@ const DonatePage: NextPage = () => {
               </div>
             </div>
 
-            <div className="-mx-8 -mb-8 overflow-hidden rounded-b-xl bg-white text-alveus-green-900">
-              <Consent item="donation form" consent="neon">
-                <NeonDonateEmbed
-                  form="general"
-                  className="w-full *:w-full *:[&_iframe]:bg-white *:[&_iframe]:outline-none"
-                />
-              </Consent>
-
-              {!consent.neon && (
-                <p className="mx-8 mb-8 text-center text-sm opacity-75">
-                  Prefer not to load embedded content?{" "}
-                  <Link href="/donate/direct" external>
-                    Open the donation form in a new tab
-                  </Link>
-                </p>
+            <div
+              className={classes(
+                "-mx-8 -mb-8 overflow-clip rounded-b-xl bg-white text-alveus-green-900",
+                !consent.neon && "lg:grow",
               )}
+            >
+              <div
+                className={classes(
+                  !consent.neon && "flow-root lg:sticky lg:top-8",
+                )}
+              >
+                <Consent item="donation form" consent="neon">
+                  <NeonDonateEmbed
+                    form="general"
+                    className="w-full *:w-full *:[&_iframe]:bg-white *:[&_iframe]:outline-none"
+                  />
+                </Consent>
+
+                {!consent.neon && (
+                  <p className="mx-8 mb-8 text-center text-sm opacity-75">
+                    Prefer not to load embedded content?{" "}
+                    <Link href="/donate/direct" external>
+                      Open the donation form in a new tab
+                    </Link>
+                  </p>
+                )}
+              </div>
             </div>
           </Box>
-
-          <Link href="/donate/manage" external className="mt-auto">
-            Manage your recurring donations and view donation history
-          </Link>
         </div>
 
         <div className="flex w-full min-w-0 flex-col gap-8 lg:flex-1 xl:w-lg xl:flex-none">
@@ -218,24 +246,30 @@ const DonatePage: NextPage = () => {
               <MayaQuote short />
             </div>
 
-            <div className="flex items-center gap-4 p-6 sm:p-8">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-alveus-green text-alveus-green">
-                <IconEnvelope className="size-6" aria-hidden="true" />
-              </span>
+            <ul className="flex flex-col gap-4 p-6 sm:p-8">
+              {linkItems.map(({ icon: Icon, title, text, href, external }) => (
+                <li key={href} className="flex items-center gap-4">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-alveus-green text-alveus-green">
+                    <Icon className="size-6" aria-hidden="true" />
+                  </span>
 
-              <div>
-                <p className="font-semibold text-alveus-green-800">
-                  Questions about giving?
-                </p>
-                <Link
-                  href="/contact-us"
-                  className="inline-flex items-center gap-1"
-                >
-                  We&apos;re here to help
-                  <IconArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+                  <div>
+                    <p className="font-semibold text-alveus-green-800">
+                      {title}
+                    </p>
+                    <Link
+                      href={href}
+                      external={external}
+                      custom
+                      className="inline-flex items-center gap-1 text-red-600 underline transition-colors hover:text-blue-600"
+                    >
+                      {text}
+                      <IconArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </Box>
 
           <div className="flex flex-col gap-4">

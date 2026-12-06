@@ -1,6 +1,7 @@
 /**
  * This file is included in `/next.config.js` which ensures the app isn't built with invalid env vars.
  */
+import { parseWishlistCampaignCategories } from "@alveusgg/neon-crm-api/wishlist-campaigns";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
@@ -68,6 +69,8 @@ export const env = createEnv({
     OAUTH_KID: z.string().optional(),
     OAUTH_CLIENTS_JSON: z.string().optional(),
     TWITCH_EXCLUDED_CLIPS: listOfSchema(z.string()).optional(),
+    // The Twitch account that posts chat alerts, AlveusGG if unset
+    TWITCH_ALERTS_USER_ID: z.string().optional(),
     ACTION_API_SECRET: z.string(),
     CRON_SECRET: z.string().optional(),
     WEATHER_API_KEY: z.string().optional(),
@@ -139,6 +142,19 @@ export const env = createEnv({
     PAYPAL_CLIENT_SECRET: z.string().optional(),
     PAYPAL_WEBHOOK_ID: z.string().optional(),
     DISCORD_WISHLIST_WEBHOOK_URL: z.url().optional(),
+    WISHLIST_ADDITIONAL_CAMPAIGN_CATEGORIES: z
+      .string()
+      .optional()
+      .superRefine((val, ctx) => {
+        try {
+          parseWishlistCampaignCategories(val);
+        } catch (err) {
+          ctx.addIssue({
+            code: "custom",
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }),
   },
   client: {
     NEXT_PUBLIC_NODE_ENV: z
@@ -204,6 +220,7 @@ export const env = createEnv({
     OAUTH_KID: process.env.OAUTH_KID,
     OAUTH_CLIENTS_JSON: process.env.OAUTH_CLIENTS_JSON,
     TWITCH_EXCLUDED_CLIPS: process.env.TWITCH_EXCLUDED_CLIPS,
+    TWITCH_ALERTS_USER_ID: process.env.TWITCH_ALERTS_USER_ID,
     ACTION_API_SECRET: process.env.ACTION_API_SECRET,
     CRON_SECRET: process.env.CRON_SECRET,
     WEATHER_API_KEY: process.env.WEATHER_API_KEY,
@@ -262,6 +279,8 @@ export const env = createEnv({
     PAYPAL_WEBHOOK_ID: process.env.PAYPAL_WEBHOOK_ID || undefined,
     DISCORD_WISHLIST_WEBHOOK_URL:
       process.env.DISCORD_WISHLIST_WEBHOOK_URL || undefined,
+    WISHLIST_ADDITIONAL_CAMPAIGN_CATEGORIES:
+      process.env.WISHLIST_ADDITIONAL_CAMPAIGN_CATEGORIES || undefined,
 
     // Client:
     NEXT_PUBLIC_NODE_ENV: process.env.NODE_ENV,
