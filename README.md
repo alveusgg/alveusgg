@@ -145,14 +145,14 @@ If you aren't working on features related to Twitch authentication, you can set 
 6. Copy `apps/website/.env.example` to `apps/website/.env` and open your copy in a text editor and fill it:
    1. If your feature is not related to Twitch authentication, you can set `DISABLE_ADMIN_AUTH` to `true` in order to use the admin dashboard without authentication. Otherwise, fill in `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` as mentioned above.
    2. The vapid keys for web notifications have to be generated using `pnpx web-push generate-vapid-keys`
-   3. The Next Auth secret (`NEXTAUTH_SECRET`), Action API secret (`ACTION_API_SECRET`), TRPC API secret (`TRPC_API_SHARED_KEY`) and Vercel Cron Secret (`CRON_SECRET`) have to be filled with 32-byte Base64-encoded secrets. See [Generate secrets](#generate-secrets) below.
+   3. The Next Auth secret (`NEXTAUTH_SECRET`), Action API secret (`ACTION_API_SECRET`) and Vercel Cron Secret (`CRON_SECRET`) have to be filled with 32-byte Base64-encoded secrets. See [Generate secrets](#generate-secrets) below. For `TRPC_API_SHARED_KEY`, prefix each 32-byte Base64-encoded secret with a label and colon, separating entries with commas, e.g. `donations:<secret>,chatbot:<different-secret>`. See [Connected system keys](#connected-system-keys) below.
    4. The data encryption passphrase (`DATA_ENCRYPTION_PASSPHRASE`) has to be filled with a 24-byte Base64-encoded secret. See [Generate secrets](#generate-secrets) below.
       - The data encryption keys (`DATA_ENCRYPTION_KEYS`) have to be filled with a key id and a 32-byte Base64-encoded secret, e.g. `k1:<secret>`, and the blind index key (`DATA_BLIND_INDEX_KEY`) with a 32-byte Base64-encoded secret. See [Data encryption keys](#data-encryption-keys) below.
    5. You may define a Weather API key (`WEATHER_API_KEY`) to use the weather API and stream overlay. See [Weather API](#weather-api) below.
    6. If you are using Twitch authentication, you may define privileged users once they have signed in in the `SUPER_USER_IDS` variable with their CUID (using comma separated values)
 7. Copy `apps/database/.env.example` to `apps/database/.env`
 8. Copy `apps/donations/worker/.env.example` to `apps/donations/worker/.env`
-   1. Copy your `TRPC_API_SHARED_KEY` from `apps/website/.env` as the value for `SHARED_KEY`
+   1. Copy only the secret from the donations worker's labeled entry in `TRPC_API_SHARED_KEY` from `apps/website/.env` as the value for `SHARED_KEY`. Set the website's `DONATIONS_MANAGER_API_KEY_LABEL` to that entry's label.
    2. Set a secret for Twitch EventSub as the value for `TWITCH_SUBSCRIPTION_SECRET`. See [Twitch EventSub secrets](https://dev.twitch.tv/docs/eventsub/eventsub-secret) for more info. This is used to verify that incoming EventSub webhooks are actually from Twitch.
 9. Push the database schema to the new database using `pnpm prisma db push` from within `apps/database`.
 10. Start the dev server using `pnpm dev` from within `apps/website`
@@ -175,6 +175,14 @@ We use Base64-encoded random strings for various secrets. To generate these secr
   _You may need to call `python3` instead depending on your installation._
   - Generate a 32-byte secret: `python -c "import os, base64; print(base64.b64encode(os.urandom(32)).decode('utf-8'))"`
   - Generate a 24-byte secret: `python -c "import os, base64; print(base64.b64encode(os.urandom(24)).decode('utf-8'))"`
+
+### Connected system keys
+
+`TRPC_API_SHARED_KEY` is a comma-separated list of `<label>:<secret>` entries, e.g. `donations:<secret>,chatbot:<different-secret>`. Labels may contain `a-z` and `0-9` (up to 16 characters) and must be unique. Each secret must be a separately generated 32-byte Base64 secret (see [Generate secrets](#generate-secrets)). Leave the variable empty to disable shared-key access.
+
+All configured secrets are accepted by the website's shared-key tRPC procedures. Labels are for identification and outbound selection, not permissions: every key grants the same shared-key access. Clients use only their secret as `SHARED_KEY`, without the label or colon.
+
+For website-to-donations-worker requests (mural resync), set `DONATIONS_MANAGER_API_KEY_LABEL` to the label whose secret matches the worker's `SHARED_KEY`. Selection is independent of entry order. Missing or unknown labels cause resync to fail and be reported in server logs and Sentry; no other key is used as a fallback.
 
 ### Data encryption keys
 

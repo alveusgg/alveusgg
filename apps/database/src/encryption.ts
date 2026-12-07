@@ -16,7 +16,7 @@ const VERSION = "v2";
 const KEY_LENGTH = 32;
 const IV_LENGTH = 12;
 
-const KEYRING_ENTRY_PATTERN = /^([a-z0-9]{1,16}):(.+)$/;
+const KEY_ID_PATTERN = /^[a-z0-9]{1,16}$/;
 const ENCRYPTED_VALUE_PATTERN = /^v2\.([a-z0-9]{1,16})\.([A-Za-z0-9_-]+)$/;
 
 /** Length of a blind index (base64url of a SHA-256 HMAC), e.g. for `@db.Char(43)` columns */
@@ -37,8 +37,8 @@ export type DecryptOptions = {
 };
 
 export type FieldEncryptionOptions = {
-  /** Comma-separated list of `<key id>:<base64 32-byte key>`, the first key is used to encrypt */
-  keys: string | undefined;
+  /** Keyring of base64 32-byte keys labeled with their key id, the first key is used to encrypt */
+  keys: readonly { label: string; key: string }[] | undefined;
   /** Base64 32-byte key for blind indexes, only needed to create blind indexes */
   blindIndexKey?: string;
 };
@@ -52,22 +52,21 @@ function decodeKey(key: string, name: string) {
 }
 
 /**
- * Parse a keyring definition (`<key id>:<base64 key>,...`), the first key is the active one.
+ * Decode a keyring, the first key is the active one.
  * Error messages never include key material.
  */
-function parseKeyring(keys: string) {
-  const entries = keys
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
+function parseKeyring(keys: FieldEncryptionOptions["keys"]) {
+  // e.g. a raw env string when env validation (and so parsing) was skipped
+  if (keys !== undefined && !Array.isArray(keys)) {
+    throw new Error(
+      "Encryption keys must be a parsed keyring, not a raw string (is SKIP_ENV_VALIDATION set?)",
+    );
+  }
 
   const keyring = new Map<string, Buffer>();
-  for (const entry of entries) {
-    const [, id, key] = KEYRING_ENTRY_PATTERN.exec(entry) ?? [];
-    if (!id || !key) {
-      throw new Error(
-        "Encryption keys must be formatted as <key id>:<base64 key>, key ids may only contain a-z and 0-9",
-      );
+  for (const { label: id, key } of keys ?? []) {
+    if (!KEY_ID_PATTERN.test(id)) {
+      throw new Error("Encryption key ids may only contain a-z and 0-9");
     }
     if (keyring.has(id)) {
       throw new Error(`Duplicate encryption key id ${id}`);
@@ -100,7 +99,7 @@ export function isEncrypted(value: string) {
  */
 export function createFieldEncryption(options: FieldEncryptionOptions) {
   let parsed: ReturnType<typeof parseKeyring> | undefined;
-  const getKeyring = () => (parsed ??= parseKeyring(options.keys ?? ""));
+  const getKeyring = () => (parsed ??= parseKeyring(options.keys));
 
   const keys = new Map<string, Promise<Key>>();
   const getKey = (keyId: string) => {

@@ -122,7 +122,7 @@ const isAuthedSharedKey = t.middleware(({ ctx, next }) => {
     type !== "ApiKey" ||
     !key ||
     !env.TRPC_API_SHARED_KEY.some((sharedKey) =>
-      timingSafeCompareString(sharedKey, key),
+      timingSafeCompareString(sharedKey.key, key),
     )
   ) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
