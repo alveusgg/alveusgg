@@ -8,6 +8,7 @@ import { env } from "@/env";
 
 import {
   cancelNotification,
+  getNotificationById,
   getRecentNotifications,
 } from "@/server/db/notifications";
 import {
@@ -26,6 +27,11 @@ import {
   imageUploadInputSchema,
 } from "@/server/utils/file-storage";
 
+import {
+  notificationTextMaxLength,
+  notificationTitleMaxLength,
+  notificationUrlMaxLength,
+} from "@/data/notifications";
 import { permissions } from "@/data/permissions";
 
 import { inputValueDatetimeLocalToUtc } from "@/utils/datetime-local";
@@ -46,11 +52,16 @@ export const adminNotificationsRouter = router({
     .input(
       z.object({
         tag: z.string().min(2).max(100),
-        text: z.string().max(200).optional(),
-        title: z.string(),
-        linkUrl: z.union([z.literal(""), z.string().trim().url()]).optional(),
-        imageUrl: z.url().optional(),
-        vodUrl: z.url().optional(),
+        text: z.string().max(notificationTextMaxLength).optional(),
+        title: z.string().max(notificationTitleMaxLength),
+        linkUrl: z
+          .union([
+            z.literal(""),
+            z.string().trim().url().max(notificationUrlMaxLength),
+          ])
+          .optional(),
+        imageUrl: z.url().max(notificationUrlMaxLength).optional(),
+        vodUrl: z.url().max(notificationUrlMaxLength).optional(),
         scheduledStartAt: localDatetimeAsDateSchema.optional(),
         scheduledEndAt: localDatetimeAsDateSchema.optional(),
         fileStorageObjectId: z.cuid().optional(),
@@ -74,6 +85,71 @@ export const adminNotificationsRouter = router({
 
       const notification = await createNotification(input);
       waitUntil(sendNotification(notification));
+    }),
+
+  getNotification: permittedProcedure
+    .input(z.cuid())
+    .query(async ({ input }) => {
+      const notification = await getNotificationById(input);
+      if (!notification) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Notification not found",
+        });
+      }
+      return notification;
+    }),
+
+  editNotification: permittedProcedure
+    .input(
+      z.object({
+        id: z.cuid(),
+        tag: z.string().min(2).max(100).nullable(),
+        title: z.string().max(notificationTitleMaxLength).nullable(),
+        text: z.string().max(notificationTextMaxLength),
+        linkUrl: z
+          .union([
+            z.literal(""),
+            z.string().trim().url().max(notificationUrlMaxLength),
+          ])
+          .nullable(),
+        imageUrl: z.url().max(notificationUrlMaxLength).nullable(),
+        vodUrl: z.url().max(notificationUrlMaxLength).nullable(),
+        fileStorageObjectId: z.cuid().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!(await getNotificationById(input.id))) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Notification not found",
+        });
+      }
+
+      if (input.fileStorageObjectId) {
+        const { error } = await checkAndFixUploadedImageFileStorageObject(
+          input.fileStorageObjectId,
+        );
+        if (error) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Error checking file storage object: ${error}`,
+          });
+        }
+      }
+
+      await prisma.notification.update({
+        where: { id: input.id, canceledAt: null },
+        data: {
+          tag: input.tag,
+          title: input.title,
+          message: input.text,
+          linkUrl: input.linkUrl || null,
+          imageUrl: input.imageUrl,
+          vodUrl: input.vodUrl,
+        },
+      });
+      await ctx.res.revalidate(`/notifications/${input.id}`);
     }),
 
   getStats: permittedProcedure.query(async () => {

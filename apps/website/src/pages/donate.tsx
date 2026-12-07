@@ -32,6 +32,7 @@ import IconEnvelope from "@/icons/IconEnvelope";
 import IconLock from "@/icons/IconLock";
 import IconMapPin from "@/icons/IconMapPin";
 import IconPaw from "@/icons/IconPaw";
+import IconPencil from "@/icons/IconPencil";
 
 import { ambassadorImageHover } from "./ambassadors";
 
@@ -50,6 +51,23 @@ const supportItems = [
   {
     icon: IconMapPin,
     text: "Develop high quality animal enclosures and staff facilities",
+  },
+];
+
+const linkItems = [
+  {
+    icon: IconPencil,
+    title: "Manage your donations",
+    text: "Edit recurring gifts and view history",
+    href: "/donate/manage",
+    external: true,
+  },
+  {
+    icon: IconEnvelope,
+    title: "Questions about giving?",
+    text: "We're here to help",
+    href: "/contact-us",
+    external: false,
   },
 ];
 
@@ -176,10 +194,6 @@ const DonatePage: NextPage = () => {
               </div>
             </div>
           </Box>
-
-          <Link href="/donate/manage" external className="mt-auto">
-            Manage your recurring donations and view donation history
-          </Link>
         </div>
 
         <div className="flex w-full min-w-0 flex-col gap-8 lg:flex-1 xl:w-lg xl:flex-none">
@@ -232,24 +246,30 @@ const DonatePage: NextPage = () => {
               <MayaQuote short />
             </div>
 
-            <div className="flex items-center gap-4 p-6 sm:p-8">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-alveus-green text-alveus-green">
-                <IconEnvelope className="size-6" aria-hidden="true" />
-              </span>
+            <ul className="flex flex-col gap-4 p-6 sm:p-8">
+              {linkItems.map(({ icon: Icon, title, text, href, external }) => (
+                <li key={href} className="flex items-center gap-4">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-alveus-green text-alveus-green">
+                    <Icon className="size-6" aria-hidden="true" />
+                  </span>
 
-              <div>
-                <p className="font-semibold text-alveus-green-800">
-                  Questions about giving?
-                </p>
-                <Link
-                  href="/contact-us"
-                  className="inline-flex items-center gap-1"
-                >
-                  We&apos;re here to help
-                  <IconArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+                  <div>
+                    <p className="font-semibold text-alveus-green-800">
+                      {title}
+                    </p>
+                    <Link
+                      href={href}
+                      external={external}
+                      custom
+                      className="inline-flex items-center gap-1 text-red-600 underline transition-colors hover:text-blue-600"
+                    >
+                      {text}
+                      <IconArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </Box>
 
           <div className="flex flex-col gap-4">
