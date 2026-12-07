@@ -10,10 +10,6 @@ const namesSchema = z
   .transform(transformCommaSeparatedStringToArray)
   .transform((names) => names.map((name) => name.toLowerCase()));
 
-const urlWithTrailingSlashSchema = z
-  .url()
-  .refine((url) => url.match(/https?:\/\/.*\//));
-
 export const env = createEnv({
   server: {
     // General
@@ -53,10 +49,8 @@ export const env = createEnv({
     ),
 
     // Website API
-    API_BASE_URL: urlWithTrailingSlashSchema.default(
-      "http://localhost:3000/api/",
-    ),
-    API_SECRET: z.string(),
+    SITE_URL: z.url().default("http://localhost:3000"),
+    SHARED_KEY: z.string(),
 
     // Database
     DATABASE_URL: z.url(),

@@ -13,6 +13,7 @@
     "test": "vitest"
   },
   "devDependencies": {
+    "@alveusgg/alveusgg-website": "workspace:*",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
     "eslint": "^10.15.0",
@@ -27,7 +28,6 @@
     "wrangler": "^4.168.0"
   },
   "dependencies": {
-    "@alveusgg/alveusgg-website": "workspace:*",
     "@alveusgg/donations-core": "workspace:*",
     "@alveusgg/neon-crm-api": "workspace:*",
     "@sentry/cloudflare": "^11.10.0",
