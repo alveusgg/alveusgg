@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@alveusgg/cams-control-client": "workspace:*",
-    "hono": "^4.13.22",
-    "jose": "^6.2.18",
+    "hono": "^4.13.23",
+    "jose": "^6.2.19",
     "zod": "^4.6.7"
   },
   "devDependencies": {
