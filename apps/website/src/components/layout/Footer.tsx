@@ -246,7 +246,7 @@ const Footer = () => {
             <div className="flex shrink-0 items-center gap-4">
               <Link
                 title="Candid."
-                href="https://www.guidestar.org/profile/shared/520ab07a-b688-42a0-b9ec-417861b54b13"
+                href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc-86-1772907"
                 rel="noreferrer"
                 target="_blank"
                 className="group border-l border-l-alveus-green-300 pl-4"

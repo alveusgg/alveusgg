@@ -1437,7 +1437,7 @@ const AboutAlveusPage: NextPage = () => {
                 non-profit organizations, helping donors and funders make
                 informed decisions about their support. Check out our{" "}
                 <Link
-                  href="https://www.guidestar.org/profile/shared/520ab07a-b688-42a0-b9ec-417861b54b13"
+                  href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc-86-1772907"
                   external
                   dark
                 >
@@ -1451,7 +1451,7 @@ const AboutAlveusPage: NextPage = () => {
               className="shrink-0"
               external
               custom
-              href="https://www.guidestar.org/profile/shared/520ab07a-b688-42a0-b9ec-417861b54b13"
+              href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc-86-1772907"
             >
               <Image
                 className="size-40"
