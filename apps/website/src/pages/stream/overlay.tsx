@@ -283,6 +283,7 @@ const OverlayPage: NextPage = () => {
   const raidEnded = useCallback(() => {
     setRaid(false);
   }, []);
+  const raidPlaying = !hide.has("raid") && raid;
 
   const [crunch, setCrunch] = useState(false);
   const crunchEnded = useCallback(() => {
@@ -430,7 +431,7 @@ const OverlayPage: NextPage = () => {
                 gridArea: slot,
               }}
             >
-              {index === 0 && !hide.has("raid") && raid && (
+              {index === 0 && raidPlaying && (
                 <Raid
                   onEnded={raidEnded}
                   className={classes(
@@ -454,8 +455,12 @@ const OverlayPage: NextPage = () => {
 
               {index === 0 && (
                 <OverlayText
-                  disclaimer={!hide.has("disclaimer") && disclaimer}
-                  text={(!hide.has("text") && text) || undefined}
+                  disclaimer={
+                    !hide.has("disclaimer") && !raidPlaying && disclaimer
+                  }
+                  text={
+                    (!hide.has("text") && !raidPlaying && text) || undefined
+                  }
                   layout={layout}
                 />
               )}
