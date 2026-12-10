@@ -283,7 +283,6 @@ const OverlayPage: NextPage = () => {
   const raidEnded = useCallback(() => {
     setRaid(false);
   }, []);
-  const raidPlaying = !hide.has("raid") && raid;
 
   const [crunch, setCrunch] = useState(false);
   const crunchEnded = useCallback(() => {
@@ -431,7 +430,15 @@ const OverlayPage: NextPage = () => {
                 gridArea: slot,
               }}
             >
-              {index === 0 && raidPlaying && (
+              {index === 0 && (
+                <OverlayText
+                  disclaimer={!hide.has("disclaimer") && disclaimer}
+                  text={(!hide.has("text") && text) || undefined}
+                  layout={layout}
+                />
+              )}
+
+              {index === 0 && !hide.has("raid") && raid && (
                 <Raid
                   onEnded={raidEnded}
                   className={classes(
@@ -450,18 +457,6 @@ const OverlayPage: NextPage = () => {
                     // Hoist videos above the PiP border, but isolated below datetime etc.
                     layout.startsWith("pip") && "z-10",
                   )}
-                />
-              )}
-
-              {index === 0 && (
-                <OverlayText
-                  disclaimer={
-                    !hide.has("disclaimer") && !raidPlaying && disclaimer
-                  }
-                  text={
-                    (!hide.has("text") && !raidPlaying && text) || undefined
-                  }
-                  layout={layout}
                 />
               )}
 
