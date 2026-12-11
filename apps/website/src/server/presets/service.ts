@@ -303,6 +303,13 @@ export async function commandPreset(
         assertSameCommand(existing, command);
         return { operation: existing, created: false };
       }
+      // Only replays may omit the server-derived classification; never treat a
+      // new command without one as an operator command.
+      if (!command.authorization)
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Preset command authorization is required.",
+        });
       const preset = command.name
         ? await tx.cameraPreset.findUnique({
             where: {
