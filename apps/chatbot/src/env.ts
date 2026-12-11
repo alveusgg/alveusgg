@@ -42,19 +42,15 @@ export const env = createEnv({
       "636587384", // Alveus Sanctuary
       "858050963", // AlveusGG
       "1615364593", // ARRI
+      // Staff
+      "235835559", // Maya
+      "171828515", // SpaceVoyage
+      "551538396", // theconnorobrien
+      "814245444", // kayla_alveus
+      // Admins
+      "60734874", // pjeweb
+      "70822177", // MattIPv4
     ]),
-    MODERATOR_USER_NAMES: namesSchema.default(
-      [
-        // Staff
-        "Maya",
-        "SpaceVoyage",
-        "theconnorobrien",
-        "kayla_alveus",
-        // Admins
-        "pjeweb",
-        "MattIPv4",
-      ].map((name) => name.toLowerCase()),
-    ),
 
     // Website API
     API_BASE_URL: urlWithTrailingSlashSchema.default(

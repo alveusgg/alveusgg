@@ -9,34 +9,25 @@ type UserRoleCacheEntry = {
 
 const notificationsUserRole = "notifications";
 
-export async function checkUserIsAllowedToSendNotifications(
-  userId: string,
-  userName: string,
-) {
+export async function checkUserIsAllowedToSendNotifications(userId: string) {
   if (env.MODERATOR_USER_IDS.includes(userId)) {
     return true;
   }
 
-  userName = userName.toLowerCase();
-
-  if (env.MODERATOR_USER_NAMES.includes(userName)) {
-    return true;
-  }
-
-  const useRoles = await getRolesForUser(userName);
+  const useRoles = await getRolesForUser(userId);
   return useRoles.includes(notificationsUserRole);
 }
 
 const userRoleCache = new Map<string, UserRoleCacheEntry>();
-async function getRolesForUser(userName: string) {
-  if (userRoleCache.has(userName)) {
-    const cacheEntry = userRoleCache.get(userName);
+async function getRolesForUser(userId: string) {
+  if (userRoleCache.has(userId)) {
+    const cacheEntry = userRoleCache.get(userId);
     if (cacheEntry) {
       // if the cached entry is stale, refresh entry, update cache, return stale roles immediately
       if (cacheEntry.expiresAt <= Date.now()) {
         cacheEntry.isRefreshing = true;
-        getNewUserRoleEntry(userName).then((newEntry: UserRoleCacheEntry) => {
-          userRoleCache.set(userName, newEntry);
+        getNewUserRoleEntry(userId).then((newEntry: UserRoleCacheEntry) => {
+          userRoleCache.set(userId, newEntry);
         });
       }
 
@@ -45,15 +36,15 @@ async function getRolesForUser(userName: string) {
   }
 
   // if no cache entry, refresh entry, update cache, return roles
-  const entry = await getNewUserRoleEntry(userName);
-  userRoleCache.set(userName, entry);
+  const entry = await getNewUserRoleEntry(userId);
+  userRoleCache.set(userId, entry);
   return entry.roles;
 }
 
 async function getNewUserRoleEntry(
-  userName: string,
+  userId: string,
 ): Promise<UserRoleCacheEntry> {
-  const roles = await getUserRoles(userName);
+  const roles = await getUserRoles(userId);
   const expiresAt = Date.now() + 60_000;
   return {
     roles,
