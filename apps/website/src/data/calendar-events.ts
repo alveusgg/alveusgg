@@ -87,7 +87,9 @@ export const getFormattedTitle = (
   length?: number,
 ) => {
   const title = length ? truncate(event.title, length) : event.title;
-  return channel && new RegExp(`twitch\\.tv\\/${channel}`, "i").test(event.link)
+  // Match the whole login, so a channel name doesn't also match longer names
+  return channel &&
+    new RegExp(`twitch\\.tv\\/${channel}(?![a-z0-9_])`, "i").test(event.link)
     ? title
     : `${title} @ ${getLinkDisplayText(event.link)}`;
 };
