@@ -39,10 +39,8 @@ export const env = createEnv({
     // Users
     // Matched by Twitch user ID, which never changes for an account
     MODERATOR_USER_IDS: idsSchema.default([
-      // Channels
       "636587384", // Alveus Sanctuary
       "858050963", // AlveusGG
-      // Staff
       "1615364593", // ARRI
     ]),
     MODERATOR_USER_NAMES: namesSchema.default(
