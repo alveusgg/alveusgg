@@ -10,6 +10,8 @@ const namesSchema = z
   .transform(transformCommaSeparatedStringToArray)
   .transform((names) => names.map((name) => name.toLowerCase()));
 
+const idsSchema = z.string().transform(transformCommaSeparatedStringToArray);
+
 const urlWithTrailingSlashSchema = z
   .url()
   .refine((url) => url.match(/https?:\/\/.*\//));
@@ -35,10 +37,14 @@ export const env = createEnv({
       .refine((level) => level !== undefined),
 
     // Users
+    // Matched by Twitch user ID, which never changes for an account
+    MODERATOR_USER_IDS: idsSchema.default([
+      // Channels
+      "636587384", // Alveus Sanctuary
+    ]),
     MODERATOR_USER_NAMES: namesSchema.default(
       [
         // Channels
-        "alveussanctuary",
         "AlveusGG",
         // Staff
         "Maya",

@@ -9,7 +9,14 @@ type UserRoleCacheEntry = {
 
 const notificationsUserRole = "notifications";
 
-export async function checkUserIsAllowedToSendNotifications(userName: string) {
+export async function checkUserIsAllowedToSendNotifications(
+  userId: string,
+  userName: string,
+) {
+  if (env.MODERATOR_USER_IDS.includes(userId)) {
+    return true;
+  }
+
   userName = userName.toLowerCase();
 
   if (env.MODERATOR_USER_NAMES.includes(userName)) {
