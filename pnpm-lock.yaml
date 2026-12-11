@@ -323,6 +323,12 @@ importers:
       '@t3-oss/env-core':
         specifier: ^0.13.11
         version: 0.13.11(typescript@6.0.3)(valibot@1.4.2)(zod@4.6.7)
+      '@trpc/client':
+        specifier: ^11.18.0
+        version: 11.18.0(@trpc/server@11.18.0)(typescript@6.0.3)
+      '@trpc/server':
+        specifier: ^11.18.0
+        version: 11.18.0(typescript@6.0.3)
       '@twurple/api':
         specifier: ^8.2.0
         version: 8.2.0(@twurple/auth@8.2.0)
@@ -341,6 +347,9 @@ importers:
       read-pkg:
         specifier: ^10.1.0
         version: 10.1.0
+      superjson:
+        specifier: ^2.2.7
+        version: 2.2.7
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -348,6 +357,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@alveusgg/alveusgg-website':
+        specifier: workspace:*
+        version: link:../website
       '@eslint/js':
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.16.0)
