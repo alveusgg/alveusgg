@@ -6,6 +6,7 @@ import { env } from "@/env";
 
 import { type Context } from "@/server/trpc/context";
 import { checkIsSuperUserSession, checkPermissions } from "@/server/utils/auth";
+import timingSafeCompareString from "@/server/utils/timing-safe-compare-string";
 
 import type { PermissionConfig } from "@/data/permissions";
 
@@ -30,8 +31,9 @@ export const router = t.router;
 // Middleware to log mutations
 const logMutations = t.middleware(async ({ path, type, next, ctx }) => {
   if (type === "mutation") {
-    const user = ctx.session?.user
-      ? `@${ctx.session.user.name ?? "unknown"} (${ctx.session.user.id})`
+    const session = await ctx.getSession();
+    const user = session?.user
+      ? `@${session.user.name ?? "unknown"} (${session.user.id})`
       : "Unauthenticated";
 
     console.log(
@@ -52,13 +54,14 @@ export const publicProcedure = t.procedure.use(logMutations);
  * users are logged in
  */
 const isAuthed = t.middleware(async ({ ctx, next }) => {
-  if (!ctx.session || !ctx.session.user) {
+  const session = await ctx.getSession();
+  if (!session || !session.user) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
   return next({
     ctx: {
       // infers the `session` as non-nullable
-      session: { ...ctx.session, user: ctx.session.user },
+      session: { ...session, user: session.user },
     },
   });
 });
@@ -82,14 +85,15 @@ export const protectedProcedure = t.procedure.use(logMutations).use(isAuthed);
  * Reusable middleware to ensure
  * users are logged with superuser privileges
  */
-const isAuthedSuperUser = t.middleware(({ ctx, next }) => {
-  if (!ctx.session || !checkIsSuperUserSession(ctx.session)) {
+const isAuthedSuperUser = t.middleware(async ({ ctx, next }) => {
+  const session = await ctx.getSession();
+  if (!session || !checkIsSuperUserSession(session)) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
   return next({
     ctx: {
       // infers the `session` as non-nullable
-      session: { ...ctx.session, user: ctx.session.user },
+      session: { ...session, user: session.user },
     },
   });
 });
@@ -106,7 +110,7 @@ export const superUserProcedure = t.procedure
  * the request comes with a trusted shared key
  */
 const isAuthedSharedKey = t.middleware(({ ctx, next }) => {
-  if (!env.TRPC_API_SHARED_KEY) {
+  if (env.TRPC_API_SHARED_KEY.length === 0) {
     console.log(
       `[${new Date().toISOString()}] A shared key trpc procedure was called but the shared key is not set. Set the TRPC_API_SHARED_KEY environment variable.`,
     );
@@ -114,7 +118,13 @@ const isAuthedSharedKey = t.middleware(({ ctx, next }) => {
   }
   const header = ctx.req.headers["authorization"];
   const [type, key] = header?.split(" ") ?? [];
-  if (type !== "ApiKey" || !key || !env.TRPC_API_SHARED_KEY.includes(key)) {
+  if (
+    type !== "ApiKey" ||
+    !key ||
+    !env.TRPC_API_SHARED_KEY.some((sharedKey) =>
+      timingSafeCompareString(sharedKey, key),
+    )
+  ) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
   return next({ ctx });
