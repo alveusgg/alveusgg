@@ -71,10 +71,10 @@ const config: NextConfig = {
         protocol: "https",
         hostname: "i.imgur.com",
       },
-      // Candid (GuideStar)
+      // Candid
       {
         protocol: "https",
-        hostname: "widgets.guidestar.org",
+        hostname: "widgets.candid.org",
       },
       // Original Website
       {

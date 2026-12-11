@@ -1437,7 +1437,7 @@ const AboutAlveusPage: NextPage = () => {
                 non-profit organizations, helping donors and funders make
                 informed decisions about their support. Check out our{" "}
                 <Link
-                  href="https://www.guidestar.org/profile/shared/520ab07a-b688-42a0-b9ec-417861b54b13"
+                  href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc/?pkId=b8a5a2ff-8deb-49b2-bff0-854969faeeeb&isActive=true"
                   external
                   dark
                 >
@@ -1451,11 +1451,11 @@ const AboutAlveusPage: NextPage = () => {
               className="shrink-0"
               external
               custom
-              href="https://www.guidestar.org/profile/shared/520ab07a-b688-42a0-b9ec-417861b54b13"
+              href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc/?pkId=b8a5a2ff-8deb-49b2-bff0-854969faeeeb&isActive=true"
             >
               <Image
                 className="size-40"
-                src="https://widgets.guidestar.org/prod/v1/pdp/transparency-seal/10965548/svg"
+                src="https://widgets.candid.org/TransparencySeal/10965548/svg"
                 width={200}
                 height={200}
                 alt="Platinum Transparency Seal by Candid"
