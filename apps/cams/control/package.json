@@ -13,29 +13,35 @@
     "url": "https://github.com/alveusgg/alveusgg/issues"
   },
   "scripts": {
-    "generate": "openapi-ts && prettier --write src/generated",
+    "generate": "kubb generate --no-lockfile && prettier --write src/generated",
     "types": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest"
   },
   "exports": {
-    ".": "./src/generated/index.ts",
+    ".": "./src/index.ts",
     "./client": "./src/client.ts",
-    "./zod": "./src/generated/zod.gen.ts"
+    "./zod": "./src/generated/zod.ts"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.2",
-    "@hey-api/openapi-ts": "^0.99.0",
-    "eslint": "^9.39.2",
-    "eslint-config-prettier": "^10.1.8",
+    "@eslint/js": "^10.0.1",
+    "@kubb/adapter-oas": "^5.29.3",
+    "@kubb/cli": "^5.29.3",
+    "@kubb/core": "^5.29.3",
+    "@kubb/parser-ts": "^5.29.3",
+    "@kubb/plugin-fetch": "^6.7.5",
+    "@kubb/plugin-ts": "^6.0.5",
+    "@kubb/plugin-zod": "^5.13.5",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-import-x": "^4.17.1",
-    "globals": "^17.13.0",
+    "eslint-plugin-import-x": "^4.18.1",
+    "globals": "^17.15.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.71.1",
-    "vitest": "^5.0.3"
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   }
 }

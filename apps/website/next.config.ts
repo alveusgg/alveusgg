@@ -368,6 +368,21 @@ const config: NextConfig = {
       destination: "/about/events/donor-trees",
       permanent: false,
     },
+    {
+      source: "/land-acknowledgment",
+      destination: "/about/land-acknowledgment",
+      permanent: false,
+    },
+    {
+      source: "/land-acknowledgement",
+      destination: "/about/land-acknowledgment",
+      permanent: false,
+    },
+    {
+      source: "/about/land-acknowledgement",
+      destination: "/about/land-acknowledgment",
+      permanent: false,
+    },
     // External redirects
     {
       source: "/merch",
@@ -395,6 +410,16 @@ const config: NextConfig = {
       permanent: true,
     },
     {
+      source: "/amazon",
+      destination: "https://www.amazon.com/hz/wishlist/ls/ZM472JRT5QXG",
+      permanent: false,
+    },
+    {
+      source: "/po-box",
+      destination: "/wishlist#po-box",
+      permanent: true,
+    },
+    {
       source: "/plushies",
       destination: "https://youtooz.com/collections/alveus",
       permanent: true,
@@ -412,11 +437,6 @@ const config: NextConfig = {
     {
       source: "/census/:path*",
       destination: "https://census.alveussanctuary.org/:path*",
-      permanent: true,
-    },
-    {
-      source: "/wishlist",
-      destination: "https://www.amazon.com/hz/wishlist/ls/ZM472JRT5QXG",
       permanent: true,
     },
     {
@@ -553,18 +573,28 @@ const config: NextConfig = {
         permanent: true,
       })),
   ],
-  headers: async () => [
-    {
-      source: "/:path*",
+  headers: async () =>
+    [
+      {
+        source: "/:path((?!stream(?:/|$)).*)",
+        allowFraming: false,
+      },
+      {
+        // Stream pages are embedded as players and overlays in other applications.
+        source: "/stream/:path*",
+        allowFraming: true,
+      },
+    ].map(({ source, allowFraming }) => ({
+      source,
       headers: [
-        {
-          key: "X-Frame-Options",
-          value: "GOFORIT",
-        },
+        ...(allowFraming
+          ? []
+          : [{ key: "X-Frame-Options", value: "SAMEORIGIN" }]),
         {
           key: "Content-Security-Policy",
           value:
             [
+              !allowFraming && "frame-ancestors 'self';",
               "frame-src 'self'",
               // Allow vercel preview helper (if not in production):
               process.env.VERCEL_ENV &&
@@ -598,8 +628,7 @@ const config: NextConfig = {
               .join(" ") + ";",
         },
       ],
-    },
-  ],
+    })),
   webpack: (config, options) => {
     // Add a custom loader for videos
     config.module.rules.push({
@@ -653,7 +682,7 @@ const config: NextConfig = {
   devIndicators: {
     position: "bottom-right",
   },
-  transpilePackages: ["@alveusgg/donations-core"],
+  transpilePackages: ["@alveusgg/donations-core", "@alveusgg/neon-crm-api"],
 };
 
 export default withSuperjson()(config);

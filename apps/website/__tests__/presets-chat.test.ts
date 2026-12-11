@@ -46,7 +46,7 @@ function caller(key: string | null = configuration.CHATBOT_PRESETS_SHARED_KEY) {
   const setHeader = vi.fn();
   return {
     api: presetsRouter.createCaller({
-      session: null,
+      getSession: async () => null,
       req: { headers: key === null ? {} : { authorization: `ApiKey ${key}` } },
       res: { setHeader },
       prisma: db,

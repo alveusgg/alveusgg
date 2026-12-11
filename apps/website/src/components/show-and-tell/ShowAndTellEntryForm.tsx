@@ -34,7 +34,11 @@ import {
 import { featuredAttachmentsImage } from "@/utils/attachments";
 import { classes } from "@/utils/classes";
 import { getEntityStatus } from "@/utils/entity-helpers";
-import { type ImageMimeType, imageMimeTypes } from "@/utils/files";
+import {
+  type ImageMimeType,
+  imageMimeTypes,
+  maxImageUploadSize,
+} from "@/utils/files";
 import { createImageUrl } from "@/utils/image";
 import { extractColorFromImage } from "@/utils/process-image";
 import { trpc } from "@/utils/trpc";
@@ -42,6 +46,8 @@ import { parseVideoUrl } from "@/utils/video-urls";
 
 import useFileUpload from "@/hooks/files/upload";
 import { useFormChangeWarning } from "@/hooks/useFormChangeWarning";
+
+import Modal from "@/components/content/Modal";
 
 import IconArrowDown from "@/icons/IconArrowDown";
 import IconArrowUp from "@/icons/IconArrowUp";
@@ -52,7 +58,6 @@ import IconWarningTriangle from "@/icons/IconWarningTriangle";
 
 import Link from "../content/Link";
 import { MessageBox } from "../shared/MessageBox";
-import { ModalDialog } from "../shared/ModalDialog";
 import { ProcedureErrorMessage } from "../shared/ProcedureErrorMessage";
 import { VideoPlatformIcon } from "../shared/VideoPlatformIcon";
 import { Button } from "../shared/form/Button";
@@ -726,6 +731,7 @@ export function ShowAndTellEntryForm({
               upload={upload}
               maxNumber={MAX_IMAGES}
               allowedFileTypes={imageMimeTypes}
+              maxFileSize={maxImageUploadSize}
               resizeImageOptions={resizeImageOptions}
               disabled={isMutationPending}
             />
@@ -906,11 +912,11 @@ export function ShowAndTellEntryForm({
         </Button>
       </div>
 
-      <ModalDialog
-        isOpen={!!previewImageUrl}
-        closeModal={closeModal}
+      <Modal
+        open={!!previewImageUrl}
+        onClose={closeModal}
         title="Image Preview"
-        panelClassName="max-w-3xl"
+        className="max-w-3xl"
       >
         {previewImageUrl && (
           <Image
@@ -921,7 +927,7 @@ export function ShowAndTellEntryForm({
             className="w-full object-contain"
           ></Image>
         )}
-      </ModalDialog>
+      </Modal>
     </form>
   );
 }

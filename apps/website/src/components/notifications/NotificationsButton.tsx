@@ -18,12 +18,14 @@ export const NotificationsButton = ({
   openDirectionX = "left",
   openDirectionY = "bottom",
   showLabel = false,
+  size,
   className,
   containerClassName,
 }: {
   openDirectionX?: "left" | "right";
   openDirectionY?: "top" | "bottom";
   showLabel?: boolean;
+  size?: number;
   className?: string;
   containerClassName?: string;
 }) => {
@@ -51,7 +53,7 @@ export const NotificationsButton = ({
         className={classes("flex gap-2", className)}
         title={!showLabel ? "Push Notifications" : undefined}
       >
-        <Icon />
+        <Icon size={size} />
 
         {showLabel && <span>Push Notifications on this device</span>}
       </PopoverButton>
@@ -59,7 +61,7 @@ export const NotificationsButton = ({
       <PopoverPanel
         transition
         className={classes(
-          "absolute z-30 -mt-0.5 flex max-w-fit min-w-[240px] flex-col gap-0.5 rounded-sm border border-black/20 bg-alveus-green-900 text-gray-200 shadow-lg transition ease-in-out data-closed:scale-95 data-closed:opacity-0 data-enter:duration-200 data-leave:duration-75 md:max-w-[calc(80vw-50px)]",
+          "absolute z-30 -mt-0.5 flex max-w-fit min-w-[240px] flex-col gap-0.5 rounded-2xl border border-black/20 bg-alveus-green-900 text-gray-200 shadow-lg transition ease-in-out data-closed:scale-95 data-closed:opacity-0 data-enter:duration-200 data-leave:duration-75 md:max-w-[calc(80vw-50px)]",
           openDirectionX === "left" ? "right-0" : "left-0",
           openDirectionY === "top" ? "bottom-full" : "top-full",
         )}
@@ -73,7 +75,7 @@ export const NotificationsButton = ({
           <PopoverButton
             as={Link}
             href="/updates"
-            className={navLinkClassesSub}
+            className={classes(navLinkClassesSub, "px-5")}
           >
             Show all updates
             <IconChevronRight className="-mt-px ml-1 inline-block" size={18} />

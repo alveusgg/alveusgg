@@ -1,8 +1,6 @@
 import Image, { type ImageProps } from "next/image";
 import { type ReactNode, useMemo } from "react";
 
-import { classes } from "@/utils/classes";
-
 import bottleWinnie from "@/assets/merch/bottle-winnie.png";
 import crewneckUvScorpion from "@/assets/merch/crewneck-uv-scorpion.png";
 import hatMartyParty from "@/assets/merch/hat-marty-party.png";
@@ -24,12 +22,6 @@ import Carousel from "./Carousel";
 interface Item {
   src: ImageProps["src"];
   alt: string;
-  size?: `w-${number}/${number}`;
-  pip?: {
-    src: ImageProps["src"];
-    alt: string;
-    position?: "bottom" | "top";
-  };
 }
 
 const allItems = {
@@ -128,50 +120,25 @@ const zipAllItems = (): Record<string, Item> => {
   return zippedItems;
 };
 
-const MerchCarousel = ({
-  type = "all",
-  more = false,
-}: {
-  type?: MerchType | "all";
-  more?: boolean;
-}) => {
+const MerchCarousel = ({ type = "all" }: { type?: MerchType | "all" }) => {
   const items = useMemo(
     () =>
       Object.entries<Item>(
         type === "all" ? zipAllItems() : allItems[type],
       ).reduce<Record<string, ReactNode>>(
-        (obj, [key, { src, alt, size, pip }]) => ({
+        (obj, [key, { src, alt }]) => ({
           ...obj,
           [key]: (
-            <div className="relative mx-auto h-auto w-full max-w-40">
+            <div className="relative aspect-square overflow-hidden rounded-2xl bg-alveus-green-100">
               <Image
                 src={src}
                 alt={alt}
                 title={alt}
                 draggable={false}
-                width={200}
-                className={classes(
-                  "mx-auto h-auto max-h-32 object-contain drop-shadow-sm",
-                  size || "w-full",
-                  pip?.position === "top" && "relative -right-2 -bottom-2",
-                )}
+                fill
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 43vw, 75vw"
+                className="object-contain p-6 drop-shadow-sm"
               />
-
-              {pip && (
-                <Image
-                  src={pip.src}
-                  alt={pip.alt}
-                  title={pip.alt}
-                  draggable={false}
-                  width={80}
-                  className={classes(
-                    "absolute h-auto drop-shadow-sm",
-                    pip.position === "top"
-                      ? "-top-2 -left-2"
-                      : "-right-2 -bottom-2",
-                  )}
-                />
-              )}
             </div>
           ),
         }),
@@ -183,11 +150,8 @@ const MerchCarousel = ({
   return (
     <Carousel
       items={items}
-      wrapperClassName="items-center"
-      itemClassName={classes(
-        "basis-full p-2 sm:basis-1/2 lg:basis-1/3",
-        more && "xl:basis-1/4 2xl:basis-1/6",
-      )}
+      wrapperClassName="select-none"
+      itemClassName="basis-3/4 p-2 sm:basis-3/7 lg:basis-1/3"
     />
   );
 };
