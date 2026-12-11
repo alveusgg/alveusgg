@@ -41,15 +41,15 @@ export const env = createEnv({
     MODERATOR_USER_IDS: idsSchema.default([
       // Channels
       "636587384", // Alveus Sanctuary
+      "858050963", // AlveusGG
+      // Staff
+      "1615364593", // ARRI
     ]),
     MODERATOR_USER_NAMES: namesSchema.default(
       [
-        // Channels
-        "AlveusGG",
         // Staff
         "Maya",
         "SpaceVoyage",
-        "geologyrocks01",
         "theconnorobrien",
         "kayla_alveus",
         // Admins
