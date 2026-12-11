@@ -14,26 +14,26 @@
   },
   "dependencies": {
     "@alveusgg/database": "workspace:*",
-    "@sentry/node": "^11.8.0",
+    "@sentry/node": "^11.23.0",
     "@t3-oss/env-core": "^0.13.11",
-    "@twurple/api": "^8.0.3",
+    "@twurple/api": "^8.2.0",
     "@twurple/auth": "^8.2.0",
-    "@twurple/chat": "^8.0.3",
+    "@twurple/chat": "^8.2.0",
     "@twurple/easy-bot": "^8.2.0",
     "luxon": "^3.7.2",
     "read-pkg": "^10.1.0",
     "tsx": "^4.23.15",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/luxon": "^3.7.6",
-    "@types/node": "^24.19.1",
-    "eslint": "^10.12.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-import-x": "^4.17.1",
-    "typescript-eslint": "^8.71.1",
-    "vitest": "^5.0.3"
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-import-x": "^4.18.1",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "tsx --env-file=.env --import ./src/instrument.ts src/server.ts",

@@ -5,11 +5,12 @@ import { trpc } from "@/utils/trpc";
 import DateTime from "@/components/content/DateTime";
 import { NotificationEntry } from "@/components/notifications/NotificationEntry";
 import { MessageBox } from "@/components/shared/MessageBox";
-import { Button } from "@/components/shared/form/Button";
+import { Button, LinkButton } from "@/components/shared/form/Button";
 
 import IconArchive from "@/icons/IconArchive";
 import IconBolt from "@/icons/IconBolt";
 import IconLoading from "@/icons/IconLoading";
+import IconPencil from "@/icons/IconPencil";
 import IconSync from "@/icons/IconSync";
 import IconXCircleOutline from "@/icons/IconXCircleOutline";
 
@@ -99,7 +100,15 @@ export function NotificationsLive() {
                   <div className="flex-1 pl-2">
                     <NotificationEntry notification={notification} inline />
                   </div>
-                  <div className="flex w-28 justify-end gap-1 border-l border-gray-400">
+                  <div className="flex w-40 shrink-0 justify-end gap-1 border-l border-gray-400">
+                    <LinkButton
+                      href={`/admin/notifications/${notification.id}/edit`}
+                      width="auto"
+                      size="small"
+                      title="Edit notification"
+                    >
+                      <IconPencil className="size-5" />
+                    </LinkButton>
                     <Button
                       width="auto"
                       size="small"

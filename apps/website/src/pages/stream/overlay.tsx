@@ -430,6 +430,14 @@ const OverlayPage: NextPage = () => {
                 gridArea: slot,
               }}
             >
+              {index === 0 && (
+                <OverlayText
+                  disclaimer={!hide.has("disclaimer") && disclaimer}
+                  text={(!hide.has("text") && text) || undefined}
+                  layout={layout}
+                />
+              )}
+
               {index === 0 && !hide.has("raid") && raid && (
                 <Raid
                   onEnded={raidEnded}
@@ -449,14 +457,6 @@ const OverlayPage: NextPage = () => {
                     // Hoist videos above the PiP border, but isolated below datetime etc.
                     layout.startsWith("pip") && "z-10",
                   )}
-                />
-              )}
-
-              {index === 0 && (
-                <OverlayText
-                  disclaimer={!hide.has("disclaimer") && disclaimer}
-                  text={(!hide.has("text") && text) || undefined}
-                  layout={layout}
                 />
               )}
 

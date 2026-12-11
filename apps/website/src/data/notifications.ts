@@ -12,6 +12,11 @@ export type NotificationTag = (typeof notificationCategories)[number]["tag"];
 export const defaultTitle = "Alveus Update";
 export const defaultTag = "stream" satisfies NotificationTag;
 
+// All are stored as VARCHAR(191), so must stay under that
+export const notificationTitleMaxLength = 100;
+export const notificationTextMaxLength = 180;
+export const notificationUrlMaxLength = 191;
+
 export const welcomeTitle = "Welcome!";
 export const welcomeMessage = "Your Alveus notifications are set up.";
 

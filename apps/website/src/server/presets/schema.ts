@@ -98,6 +98,10 @@ export function canonicalJson(value: unknown): string {
 export const payloadHash = (value: unknown) =>
   createHash("sha256").update(canonicalJson(value)).digest("hex");
 
+// capturedAt comes from the on-site control-api clock, while the operation
+// window uses the website's. Allow a few seconds of skew between them.
+export const CAPTURE_CLOCK_SKEW_MS = 5_000;
+
 export function captureMatchesOperation(
   capture: CaptureMetadata,
   operation: {
@@ -113,7 +117,7 @@ export function captureMatchesOperation(
     operation.action === "save" &&
     capture.id === operation.id &&
     capture.camera === operation.camera &&
-    capturedAt >= operation.createdAt.getTime() &&
-    capturedAt <= operation.expiresAt.getTime()
+    capturedAt >= operation.createdAt.getTime() - CAPTURE_CLOCK_SKEW_MS &&
+    capturedAt <= operation.expiresAt.getTime() + CAPTURE_CLOCK_SKEW_MS
   );
 }

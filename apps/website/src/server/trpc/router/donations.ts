@@ -4,8 +4,6 @@ import type { NextApiRequest } from "next";
 import pluralize from "pluralize";
 import { z } from "zod";
 
-import { prisma } from "@alveusgg/database";
-
 import {
   DonationSchema,
   type Pixel,
@@ -29,6 +27,7 @@ import {
   removeDonations,
   renamePixel,
 } from "@/server/db/donations";
+import { getAlertsUserAccount } from "@/server/db/twitch-channels";
 import { triggerPlainDiscordChannelWebhook } from "@/server/outgoing-webhooks";
 import {
   createCheckPermissionMiddleware,
@@ -41,7 +40,8 @@ import {
   NEON_DONOR_SESSION_COOKIE,
   getNeonDonorSession,
 } from "@/server/utils/neon-donor-session";
-import { limit } from "@/server/utils/rate-limit";
+import { getClientIp, limit } from "@/server/utils/rate-limit";
+import { captureException } from "@/server/utils/sentry";
 
 import murals, { type MuralId, isMuralId } from "@/data/murals";
 import { permissions } from "@/data/permissions";
@@ -89,8 +89,8 @@ function mapDonationPixels(pixels: PixelWithDonation[]) {
 }
 
 async function guardExternalSearchMutation(req: NextApiRequest) {
-  const clientIp = req.headers["x-forwarded-for"];
-  if (typeof clientIp === "string") {
+  const clientIp = getClientIp(req);
+  if (clientIp) {
     const isAllowed = await limit(
       `donations-pixels-external-search-${clientIp}`,
       5,
@@ -98,7 +98,7 @@ async function guardExternalSearchMutation(req: NextApiRequest) {
     );
     if (!isAllowed) {
       throw new TRPCError({
-        code: "BAD_REQUEST",
+        code: "TOO_MANY_REQUESTS",
         message: "Too many attempts. Please wait until you try again.",
       });
     }
@@ -177,7 +177,12 @@ export const donationsRouter = router({
       }),
     )
     .mutation(async ({ input }) => {
-      waitUntil(sendChatMessages(input.pixels));
+      waitUntil(
+        sendChatMessages(input.pixels).catch((err) => {
+          console.error("Pixel chat messages failed:", err);
+          captureException(err);
+        }),
+      );
       await createPixels(input.pixels);
     }),
 
@@ -406,20 +411,34 @@ async function renamePixels(
     ),
   );
 
-  if (env.NEXT_PUBLIC_DONATIONS_MANAGER_URL) {
+  // The donations worker only knows one key, the first one in the list
+  const [sharedKey] = env.TRPC_API_SHARED_KEY;
+  if (env.NEXT_PUBLIC_DONATIONS_MANAGER_URL && sharedKey) {
     const doesAffectLiveMural = affectedMurals
       .values()
       .some((muralId) => murals[muralId].type === "live");
 
     if (doesAffectLiveMural) {
-      // Trigger a rebuild of the dynamic mural cache
-      fetch(`${env.NEXT_PUBLIC_DONATIONS_MANAGER_URL}/pixels/resync`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `ApiKey ${env.TRPC_API_SHARED_KEY}`,
-        },
-      }).catch((_err) => {});
+      // Trigger a rebuild of the dynamic mural cache, without delaying the
+      // response but making sure the request isn't cut off after it
+      waitUntil(
+        fetch(`${env.NEXT_PUBLIC_DONATIONS_MANAGER_URL}/pixels/resync`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `ApiKey ${sharedKey}`,
+          },
+        })
+          .then((res) => {
+            if (!res.ok) {
+              throw new Error(`Mural resync responded with ${res.status}`);
+            }
+          })
+          .catch((err) => {
+            console.error("[pixels] mural resync failed", err);
+            captureException(err);
+          }),
+      );
     }
   }
 
@@ -453,19 +472,7 @@ const sendChatMessages = async (
     metadata: { twitchBroadcasterId?: string };
   })[],
 ) => {
-  const account = await prisma.account.findFirst({
-    where: {
-      provider: "twitch",
-      providerAccountId: channels.alveusgg.id,
-    },
-    select: {
-      access_token: true,
-    },
-  });
-
-  if (!account?.access_token) {
-    throw new Error("No Twitch account found");
-  }
+  const alertsUser = await getAlertsUserAccount();
 
   const pixelsByBroadcasterId = Object.groupBy(
     pixels,
@@ -482,16 +489,18 @@ const sendChatMessages = async (
         const pixels = users[identifier];
 
         await sendChatMessage(
-          account.access_token,
-          channels.alveusgg.id,
+          alertsUser.accessToken,
+          alertsUser.userId,
           broadcasterId,
           `alveusLove ${identifier} has unlocked ${pixels?.length} ${pluralize("pixel", pixels?.length)}! ${getShortBaseUrl()}/pixels?s=${encodeURIComponent(identifier).replace(/^%40/, "@")}`,
         );
       }
-    } catch {
-      console.log(
-        `Unable to send chat messages for broadcaster ${broadcasterId}`,
+    } catch (err) {
+      console.error(
+        `Unable to send chat messages for broadcaster ${broadcasterId}:`,
+        err,
       );
+      captureException(err, { tags: { "twitch.channel": broadcasterId } });
     }
   }
 };
