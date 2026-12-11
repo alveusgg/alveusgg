@@ -270,7 +270,7 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
   useChat(
     useMemo(() => {
       const param = queryArray(query.channels);
-      return param.length > 0 ? param : ["AlveusSanctuary", "AlveusGG"];
+      return param.length > 0 ? param : ["alveus", "AlveusGG"];
     }, [query.channels]),
     useCallback(
       (message: ChatMessage) => {
