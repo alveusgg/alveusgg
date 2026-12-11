@@ -267,13 +267,22 @@ describe("capture delivery and publication", () => {
     for (const invalid of [
       { ...capture, id: randomUUID() },
       { ...capture, camera: "fox" },
-      { ...capture, capturedAt: "2026-10-16T10:00:16.000Z" },
+      { ...capture, capturedAt: "2026-10-16T10:00:21.000Z" },
+      { ...capture, capturedAt: "2026-10-16T09:59:54.000Z" },
     ])
       await expect(preparePresetCapture(id, invalid)).rejects.toMatchObject({
         code: "CONFLICT",
       });
     expect(createUpload).not.toHaveBeenCalled();
     expect(captureMatchesOperation(capture, operation)).toBe(true);
+    // Small clock differences between control-api and the website are tolerated
+    for (const capturedAt of [
+      "2026-10-16T09:59:56.000Z",
+      "2026-10-16T10:00:19.000Z",
+    ])
+      expect(
+        captureMatchesOperation({ ...capture, capturedAt }, operation),
+      ).toBe(true);
   });
 
   test("delivered replay returns a receipt even after the operation failed, without recapture or upload", async () => {
