@@ -8,7 +8,7 @@ export type SocialKey = keyof typeof socials;
 
 const socials = {
   twitch: {
-    link: "https://twitch.tv/alveussanctuary",
+    link: "https://twitch.tv/alveus",
     title: "Twitch.tv",
     live: true,
   },

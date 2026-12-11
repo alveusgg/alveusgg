@@ -292,7 +292,7 @@ const OverlayPage: NextPage = () => {
   // Add chat commands to toggle certain features
   const channels = useMemo(() => {
     const param = queryArray(query.channels);
-    return param.length > 0 ? param : ["AlveusSanctuary", "AlveusGG"];
+    return param.length > 0 ? param : ["alveus", "AlveusGG"];
   }, [query.channels]);
   const users = useMemo(() => {
     return query.users

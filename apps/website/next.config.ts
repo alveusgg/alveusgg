@@ -463,17 +463,17 @@ const config: NextConfig = {
     },
     {
       source: "/twitch-charity",
-      destination: "https://www.twitch.tv/charity/alveussanctuary",
+      destination: "https://www.twitch.tv/charity/alveus",
       permanent: true,
     },
     {
       source: "/donate/twitch-charity",
-      destination: "https://www.twitch.tv/charity/alveussanctuary",
+      destination: "https://www.twitch.tv/charity/alveus",
       permanent: true,
     },
     {
       source: "/donate/twitch",
-      destination: "https://www.twitch.tv/charity/alveussanctuary",
+      destination: "https://www.twitch.tv/charity/alveus",
       permanent: true,
     },
     {
@@ -536,17 +536,17 @@ const config: NextConfig = {
     },
     {
       source: "/live",
-      destination: "https://twitch.tv/alveussanctuary",
+      destination: "https://twitch.tv/alveus",
       permanent: true,
     },
     {
       source: "/live/twitch",
-      destination: "https://twitch.tv/alveussanctuary",
+      destination: "https://twitch.tv/alveus",
       permanent: true,
     },
     {
       source: "/live/twitch/chat",
-      destination: "https://www.twitch.tv/popout/alveussanctuary/chat",
+      destination: "https://www.twitch.tv/popout/alveus/chat",
       permanent: true,
     },
     {
