@@ -268,6 +268,9 @@ model ShortLinks {
   updatedAt DateTime @updatedAt
 }
 
+// Written directly by trackShortLinkClick in apps/website/src/server/db/short-links.ts.
+// That query uses Prisma names; revisit its SQL identifiers if adding @map/@@map.
+// Keep its explicit timestamps aligned with this model.
 model ShortLinksTracking {
   id     String @id @default(cuid())
   clicks Int
@@ -426,6 +429,7 @@ model FileStorageObject {
   imageAttachment         ImageAttachment?
   imageMetadata           ImageMetadata?
   roundsCheck             RoundsCheck?
+  wishlistItem            WishlistItem?
 
   @@index([expiresAt, deletedAt], name: "FileStorageObject_cleanup")
   @@index([expiresAt], name: "FileStorageObject_expiresAt")
@@ -461,11 +465,26 @@ model TwitchChannel {
   broadcasterAccountId String?
   moderatorAccountId   String?
 
-  broadcasterAccount Account? @relation(name: "BroadcasterAccount", fields: [broadcasterAccountId], references: [id])
-  moderatorAccount   Account? @relation(name: "ModeratorAccount", fields: [moderatorAccountId], references: [id])
+  broadcasterAccount Account?                 @relation(name: "BroadcasterAccount", fields: [broadcasterAccountId], references: [id])
+  moderatorAccount   Account?                 @relation(name: "ModeratorAccount", fields: [moderatorAccountId], references: [id])
+  chatAlerts         TwitchChannelChatAlert[]
 
   @@index([broadcasterAccountId], name: "TwitchChannel_broadcaster")
   @@index([moderatorAccountId], name: "TwitchChannel_moderator")
+}
+
+enum ChatAlertType {
+  WISHLIST_DONATION
+}
+
+// Chat alerts posted in a channel's chat, like wishlist donations
+model TwitchChannelChatAlert {
+  channelId String
+  alert     ChatAlertType
+
+  channel TwitchChannel @relation(fields: [channelId], references: [channelId], onDelete: Cascade)
+
+  @@id([channelId, alert])
 }
 
 model RoundsCheck {
@@ -607,4 +626,111 @@ model CameraPresetPolicy {
   resumeAt  DateTime?
   updatedBy String    @db.VarChar(100)
   updatedAt DateTime  @updatedAt
+}
+
+model WishlistCategory {
+  id         String         @id @default(cuid())
+  name       String
+  slug       String         @unique
+  sortOrder  Int            @default(0)
+  archivedAt DateTime?
+  items      WishlistItem[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@map("wishlist_categories")
+}
+
+model WishlistItem {
+  id          String  @id @default(cuid())
+  title       String
+  description String? @db.Text
+  notes       String? @db.Text
+
+  fileStorageObjectId String?            @unique
+  // SetNull, not Cascade like rounds checks, so deleting a file storage
+  // object can never delete an item and its donation history
+  fileStorageObject   FileStorageObject? @relation(fields: [fileStorageObjectId], references: [id], onDelete: SetNull)
+
+  itemType ItemType @default(PRODUCT)
+
+  url               String? @db.Text
+  price             String?
+  quantity          Int     @default(1)
+  quantityFulfilled Int     @default(0)
+
+  // Target for GOAL items, and for PRODUCT items that allow partial donations
+  goalAmountCents   Int?
+  raisedAmountCents Int  @default(0)
+
+  // Lets donors chip in any amount toward goalAmountCents, capped at the target
+  allowPartialDonations Boolean @default(false)
+
+  priority   WishlistPriority  @default(MEDIUM)
+  status     WishlistStatus    @default(NEEDED)
+  sortOrder  Int               @default(0)
+  categoryId String?
+  category   WishlistCategory? @relation(fields: [categoryId], references: [id])
+
+  donationOrders WishlistDonationOrder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([itemType])
+  @@map("wishlist_items")
+}
+
+model WishlistDonationOrder {
+  id             String       @id @default(cuid())
+  paypalOrderId  String       @unique
+  wishlistItemId String
+  wishlistItem   WishlistItem @relation(fields: [wishlistItemId], references: [id])
+
+  amount         Float
+  capturedAmount Float?
+  // Part of the captured amount over the item's remaining balance, recorded
+  // as a general wishlist donation instead of crediting the item
+  excessAmount   Float?
+
+  donorName    String?
+  donorEmail   String?
+  donorMessage String? @db.Text
+
+  status              String    @default("PENDING")
+  capturedAt          DateTime?
+  paypalTransactionId String?   @unique
+  neonDonationId      String?
+
+  messageReadAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([wishlistItemId])
+  @@index([paypalOrderId])
+  @@index([status])
+  @@map("wishlist_donation_orders")
+}
+
+enum ItemType {
+  PRODUCT
+  GOAL
+}
+
+enum WishlistPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum WishlistStatus {
+  NEEDED
+  PARTIALLY_FULFILLED
+  FULFILLED
+  OPENED
+  ARCHIVED
 }
