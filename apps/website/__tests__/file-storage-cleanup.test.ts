@@ -56,6 +56,7 @@ test("cleanup claims the database row before deleting its object", async () => {
     db.fileStorageObject.update.mock.invocationCallOrder[0]!,
   );
   const [sql, ...values] = db.$executeRaw.mock.calls[0]!;
+  expect(sql.join("?")).toContain("SET deletedAt = COALESCE(deletedAt, ?)");
   expect(sql.join("?")).toContain("WHERE id = ? AND expiresAt < ?");
   expect(values).toEqual([expect.any(Date), "expired", expect.any(Date)]);
   expect(db.fileStorageObject.update).toHaveBeenCalledWith({
@@ -72,14 +73,34 @@ test("an interrupted deletion keeps its expiry and is eligible for a later clean
     deleteExpiredFileStorageObject("expired", new Date()),
   ).rejects.toThrow("Failed to delete expired");
   expect(db.fileStorageObject.update).not.toHaveBeenCalled();
-  db.fileStorageObject.findMany.mockResolvedValue([{ id: "expired" }]);
+  db.fileStorageObject.findMany
+    .mockResolvedValueOnce([{ id: "new" }])
+    .mockResolvedValueOnce([{ id: "expired" }]);
   await cleanupFileStorage({ maxItems: 10 });
-  expect(db.fileStorageObject.findMany).toHaveBeenCalledWith({
+  expect(db.fileStorageObject.findMany).toHaveBeenNthCalledWith(1, {
     select: { id: true },
-    where: { expiresAt: { lt: expect.any(Date) } },
+    where: { expiresAt: { lt: expect.any(Date) }, deletedAt: null },
     take: 10,
   });
-  expect(send).toHaveBeenCalledTimes(2);
-  expect(db.fileStorageObject.update).toHaveBeenCalled();
+  expect(db.fileStorageObject.findMany).toHaveBeenNthCalledWith(2, {
+    select: { id: true },
+    where: { expiresAt: { lt: expect.any(Date) }, deletedAt: { not: null } },
+    take: 9,
+  });
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(db.fileStorageObject.update).toHaveBeenCalledWith({
+    where: { id: "expired" },
+    data: { expiresAt: null },
+  });
   errorLog.mockRestore();
+});
+
+test("unfinished deletions do not delay newly expired uploads", async () => {
+  db.fileStorageObject.findMany.mockResolvedValueOnce([
+    { id: "a" },
+    { id: "b" },
+  ]);
+  await cleanupFileStorage({ maxItems: 2 });
+  expect(db.fileStorageObject.findMany).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledTimes(2);
 });
