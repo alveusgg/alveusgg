@@ -36,7 +36,7 @@ export function getBucketUrl() {
 
 let __client: S3Client;
 
-function getS3Client() {
+export function getFileStorageClient() {
   if (!__client) {
     if (env.FILE_STORAGE_ENDPOINT === "")
       throw new Error("File storage: FILE_STORAGE_ENDPOINT is not set");
@@ -46,6 +46,9 @@ function getS3Client() {
       throw new Error("File storage: FILE_STORAGE_SECRET is not set");
 
     __client = new S3Client({
+      // Presigned uploads do not know the eventual body. Avoid signing an
+      // optional checksum of an empty body; capture uploads verify SHA-256 later.
+      requestChecksumCalculation: "WHEN_REQUIRED",
       forcePathStyle: env.FILE_STORAGE_PATH_STYLE,
       endpoint: env.FILE_STORAGE_ENDPOINT,
       region: env.FILE_STORAGE_REGION,
@@ -64,7 +67,7 @@ async function getFileStorageObjectContent(key: string, maxSize: number) {
   try {
     // Request one byte more than allowed to detect larger objects without
     // reading them completely
-    const res = await getS3Client().send(
+    const res = await getFileStorageClient().send(
       new GetObjectCommand({
         Bucket: env.FILE_STORAGE_BUCKET,
         Key: key,
@@ -86,7 +89,7 @@ export function getViewUrlForFileStorageObjectKey(key: string) {
 
 async function sendDeleteObjectCommand(key: string) {
   try {
-    await getS3Client().send(
+    await getFileStorageClient().send(
       new DeleteObjectCommand({ Bucket: env.FILE_STORAGE_BUCKET, Key: key }),
     );
     return true;
@@ -108,7 +111,32 @@ export async function deleteFileStorageObject(id: string) {
     where: { id },
     data: {
       deletedAt: new Date(),
+      // Deleted objects are no longer pending, so cleanup must not retry them
+      expiresAt: null,
     },
+  });
+}
+
+// Expiry selection can be stale by the time cleanup runs. Claim deletion with
+// the same row predicate that publication updates before touching S3. Keep the
+// expiry on failures so the cleanup job can retry an interrupted deletion, and
+// keep the first deletion time when retrying.
+export async function deleteExpiredFileStorageObject(id: string, before: Date) {
+  // relationMode=prisma may split updateMany into SELECT + UPDATE by ID.
+  // Keep the expiry predicate on the actual write that acquires the row lock.
+  const claimed = await prisma.$executeRaw`
+    UPDATE FileStorageObject SET deletedAt = COALESCE(deletedAt, ${new Date()})
+    WHERE id = ${id} AND expiresAt < ${before}
+  `;
+  if (claimed !== 1) return;
+  const data = await prisma.fileStorageObject.findUniqueOrThrow({
+    where: { id },
+  });
+  if (!(await sendDeleteObjectCommand(data.key)))
+    throw new Error("Failed to delete expired file storage object");
+  await prisma.fileStorageObject.update({
+    where: { id },
+    data: { expiresAt: null },
   });
 }
 
@@ -142,7 +170,7 @@ export async function createFileStorageUpload({
     },
   });
 
-  const signedUrlString = await getSignedUrl(getS3Client(), command, {
+  const signedUrlString = await getSignedUrl(getFileStorageClient(), command, {
     expiresIn: expires,
     signableHeaders: new Set(["content-type", "content-length", "x-amz-acl"]),
     unhoistableHeaders: new Set(["x-amz-acl"]),
@@ -221,4 +249,34 @@ export async function checkAndFixUploadedImageFileStorageObject(id: string) {
   await Promise.allSettled(tasks);
 
   return { success: true, metaData };
+}
+
+// Renew the URL for an existing pending upload without changing its object identity.
+export async function renewFileStorageUpload({
+  key,
+  type,
+  size,
+  acl = "public-read",
+  expires = 3600,
+}: {
+  key: string;
+  type: string;
+  size: number;
+  acl?: ObjectCannedACL;
+  expires?: number;
+}) {
+  const command = new PutObjectCommand({
+    Key: key,
+    Bucket: env.FILE_STORAGE_BUCKET,
+    ContentType: type,
+    // Signed, so the upload has to be exactly the declared size
+    ContentLength: size,
+    ACL: acl,
+    Metadata: { acl },
+  });
+  return getSignedUrl(getFileStorageClient(), command, {
+    expiresIn: expires,
+    signableHeaders: new Set(["content-type", "content-length", "x-amz-acl"]),
+    unhoistableHeaders: new Set(["x-amz-acl"]),
+  });
 }
