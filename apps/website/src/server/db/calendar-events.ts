@@ -287,9 +287,9 @@ async function syncExternalSchedule<ExternalEvent>(
 }
 
 export async function syncTwitchSchedule(channel: ChannelWithCalendarEvents) {
-  const { username, calendarEventFilter } = channels[channel];
-  const twitchChannel = await prisma.twitchChannel.findFirst({
-    where: { username },
+  const { id, username, calendarEventFilter } = channels[channel];
+  const twitchChannel = await prisma.twitchChannel.findUnique({
+    where: { channelId: id },
     select: {
       broadcasterAccount: {
         select: {
