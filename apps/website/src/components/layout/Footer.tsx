@@ -246,14 +246,14 @@ const Footer = () => {
             <div className="flex shrink-0 items-center gap-4">
               <Link
                 title="Candid."
-                href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc-86-1772907"
+                href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc/?pkId=b8a5a2ff-8deb-49b2-bff0-854969faeeeb&isActive=true"
                 rel="noreferrer"
                 target="_blank"
                 className="group border-l border-l-alveus-green-300 pl-4"
               >
                 <Image
                   className="size-20 transition-transform group-hover:scale-105"
-                  src="https://widgets.guidestar.org/prod/v1/pdp/transparency-seal/10965548/svg"
+                  src="https://widgets.candid.org/TransparencySeal/10965548/svg"
                   width={100}
                   height={100}
                   alt="Platinum Transparency Seal by Candid"
