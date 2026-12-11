@@ -111,7 +111,7 @@ export function ShortLinkForm({ action, shortLink }: ShortLinkFormProps) {
           isRequired
           type="url"
           inputClassName="font-mono"
-          placeholder="https://twitch.tv/alveussanctuary"
+          placeholder="https://twitch.tv/alveus"
         />
       </Fieldset>
 

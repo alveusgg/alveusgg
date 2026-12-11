@@ -65,8 +65,8 @@ export function getNotificationCategory(tag: string) {
 
 export const notificationLinkSuggestions = [
   {
-    label: "TTV AlveusSanctuary",
-    url: "https://twitch.tv/AlveusSanctuary",
+    label: "TTV Alveus",
+    url: "https://twitch.tv/alveus",
   },
   { label: "TTV Maya", url: "https://twitch.tv/maya" },
   { label: "YT AlveusSanctuary", url: "https://youtube.com/@AlveusSanctuary" },
