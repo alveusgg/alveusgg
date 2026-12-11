@@ -16,11 +16,11 @@ it("presigns an unknown upload body without an empty-body checksum", async () =>
   const { renewFileStorageUpload } =
     await import("../src/server/utils/file-storage");
   const url = new URL(
-    await renewFileStorageUpload(
-      "presets/captures/test.png",
-      "image/png",
-      1234,
-    ),
+    await renewFileStorageUpload({
+      key: "presets/captures/test.png",
+      type: "image/png",
+      size: 1234,
+    }),
   );
   expect(
     [...url.searchParams.keys()].filter((key) =>

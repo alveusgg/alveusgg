@@ -43,6 +43,19 @@ function conflict(message: string): never {
   throw new TRPCError({ code: "CONFLICT", message });
 }
 
+// Worker calls can name an unknown operation; report that as NOT_FOUND, not a 500.
+async function findOperation(db: Transaction, id: string) {
+  const operation = await db.cameraPresetOperation.findUnique({
+    where: { id },
+  });
+  if (!operation)
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Preset operation not found",
+    });
+  return operation;
+}
+
 async function lockCamera(tx: Transaction, camera: string) {
   // The update takes a row lock even for readers that need a consistent revision fence.
   await tx.cameraPresetCamera.upsert({
@@ -81,14 +94,7 @@ export function operationDto(operation: CameraPresetOperation) {
 }
 
 export async function getPresetOperation(id: string) {
-  let operation = await prisma.cameraPresetOperation.findUnique({
-    where: { id },
-  });
-  if (!operation)
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "Preset operation not found",
-    });
+  let operation = await findOperation(prisma, id);
   if (
     operation.status === "pending" &&
     !operation.dispatchedAt &&
@@ -124,9 +130,7 @@ export async function getPresetOperation(id: string) {
 // sending movement. The same policy lock orders claims against subscriber pauses.
 // A lost claim response is an unknown outcome, never permission to claim again.
 export async function claimPresetLoad(id: string) {
-  const existing = await prisma.cameraPresetOperation.findUniqueOrThrow({
-    where: { id },
-  });
+  const existing = await findOperation(prisma, id);
   return transaction(async (tx) => {
     await lockSubscriberPolicy(tx, existing.camera);
     let operation = await tx.cameraPresetOperation.findUniqueOrThrow({
@@ -449,9 +453,7 @@ export async function preparePresetCapture(
   input: CaptureMetadata,
 ) {
   const capture = captureSchema.parse(input);
-  const operation = await prisma.cameraPresetOperation.findUniqueOrThrow({
-    where: { id: operationId },
-  });
+  const operation = await findOperation(prisma, operationId);
   if (!captureMatchesOperation(capture, operation))
     conflict(
       "Capture does not belong to this save operation or its capture window",
@@ -476,6 +478,8 @@ export async function preparePresetCapture(
         fileName: `${capture.id}.${capture.contentType === "image/png" ? "png" : "jpg"}`,
         fileType: capture.contentType,
         fileSize: capture.size,
+        // Unverified bytes stay private; publication copies verified bytes to a public key
+        acl: "private",
         prefix: "presets/captures/",
         expires: 3600,
       });
@@ -516,17 +520,21 @@ export async function preparePresetCapture(
       (prepared.fileStorageObject.expiresAt!.getTime() - Date.now()) / 1000,
     ),
   );
+  // Sessions created before staging became private keep their original ACL
+  const acl =
+    prepared.fileStorageObject.acl === "private" ? "private" : "public-read";
   return {
     delivered: false as const,
-    uploadUrl: await renewFileStorageUpload(
-      prepared.fileStorageObject.key,
-      capture.contentType,
-      capture.size,
-      seconds,
-    ),
+    uploadUrl: await renewFileStorageUpload({
+      key: prepared.fileStorageObject.key,
+      type: capture.contentType,
+      size: capture.size,
+      acl,
+      expires: seconds,
+    }),
     headers: {
       "Content-Type": capture.contentType,
-      "x-amz-acl": "public-read",
+      "x-amz-acl": acl,
     },
   };
 }
@@ -645,9 +653,7 @@ export async function completePresetOperation(input: {
   result?: unknown;
 }) {
   return transaction(async (tx) => {
-    const existing = await tx.cameraPresetOperation.findUniqueOrThrow({
-      where: { id: input.id },
-    });
+    const existing = await findOperation(tx, input.id);
     await lockCamera(tx, existing.camera);
     const operation = await tx.cameraPresetOperation.findUniqueOrThrow({
       where: { id: input.id },

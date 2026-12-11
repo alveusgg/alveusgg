@@ -252,20 +252,27 @@ export async function checkAndFixUploadedImageFileStorageObject(id: string) {
 }
 
 // Renew the URL for an existing pending upload without changing its object identity.
-export async function renewFileStorageUpload(
-  key: string,
-  type: string,
-  size: number,
+export async function renewFileStorageUpload({
+  key,
+  type,
+  size,
+  acl = "public-read",
   expires = 3600,
-) {
+}: {
+  key: string;
+  type: string;
+  size: number;
+  acl?: ObjectCannedACL;
+  expires?: number;
+}) {
   const command = new PutObjectCommand({
     Key: key,
     Bucket: env.FILE_STORAGE_BUCKET,
     ContentType: type,
     // Signed, so the upload has to be exactly the declared size
     ContentLength: size,
-    ACL: "public-read",
-    Metadata: { acl: "public-read" },
+    ACL: acl,
+    Metadata: { acl },
   });
   return getSignedUrl(getFileStorageClient(), command, {
     expiresIn: expires,
