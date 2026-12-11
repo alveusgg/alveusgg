@@ -111,18 +111,21 @@ export async function deleteFileStorageObject(id: string) {
     where: { id },
     data: {
       deletedAt: new Date(),
+      // Deleted objects are no longer pending, so cleanup must not retry them
+      expiresAt: null,
     },
   });
 }
 
 // Expiry selection can be stale by the time cleanup runs. Claim deletion with
 // the same row predicate that publication updates before touching S3. Keep the
-// expiry on failures so the cleanup job can retry an interrupted deletion.
+// expiry on failures so the cleanup job can retry an interrupted deletion, and
+// keep the first deletion time when retrying.
 export async function deleteExpiredFileStorageObject(id: string, before: Date) {
   // relationMode=prisma may split updateMany into SELECT + UPDATE by ID.
   // Keep the expiry predicate on the actual write that acquires the row lock.
   const claimed = await prisma.$executeRaw`
-    UPDATE FileStorageObject SET deletedAt = ${new Date()}
+    UPDATE FileStorageObject SET deletedAt = COALESCE(deletedAt, ${new Date()})
     WHERE id = ${id} AND expiresAt < ${before}
   `;
   if (claimed !== 1) return;
