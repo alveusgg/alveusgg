@@ -468,6 +468,7 @@ export async function preparePresetCapture(
     : await createFileStorageUpload({
         fileName: `${capture.id}.${capture.contentType === "image/png" ? "png" : "jpg"}`,
         fileType: capture.contentType,
+        fileSize: capture.size,
         prefix: "presets/captures/",
         expires: 3600,
       });
@@ -513,6 +514,7 @@ export async function preparePresetCapture(
     uploadUrl: await renewFileStorageUpload(
       prepared.fileStorageObject.key,
       capture.contentType,
+      capture.size,
       seconds,
     ),
     headers: {
