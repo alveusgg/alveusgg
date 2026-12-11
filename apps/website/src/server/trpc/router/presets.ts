@@ -37,7 +37,7 @@ const presetSessionProcedure = publicProcedure.use(async ({ ctx, next }) => {
   const session =
     env.NODE_ENV === "development" && env.DISABLE_ADMIN_AUTH
       ? await getServerAuthSession(ctx, { allowDevAdmin: false })
-      : ctx.session;
+      : await ctx.getSession();
   return next({ ctx: { ...ctx, session } });
 });
 const presetUserProcedure = presetSessionProcedure.use(({ ctx, next }) => {
