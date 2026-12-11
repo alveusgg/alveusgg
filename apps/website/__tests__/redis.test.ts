@@ -10,16 +10,17 @@ vi.mock("@/env", () => ({
 }));
 
 // A minimal Upstash REST endpoint: values are stored exactly as sent and
-// returned base64-encoded, as the client requests by default.
+// returned base64-encoded only when the client asks for it.
 const stored = new Map<string, string>();
-function run([command, key, value]: string[]) {
+function run([command, key, value]: string[], base64: boolean) {
   if (command === "set") {
     stored.set(key!, value!);
     return "OK";
   }
   if (command === "get") {
     const raw = stored.get(key!);
-    return raw === undefined ? null : Buffer.from(raw).toString("base64");
+    if (raw === undefined) return null;
+    return base64 ? Buffer.from(raw).toString("base64") : raw;
   }
   throw new Error(`Unexpected Redis command: ${command}`);
 }
@@ -29,11 +30,15 @@ beforeEach(() => {
     "fetch",
     vi.fn(async (url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
+      const base64 =
+        new Headers(init.headers).get("Upstash-Encoding") === "base64";
       return new Response(
         JSON.stringify(
           url.endsWith("/pipeline")
-            ? body.map((command: string[]) => ({ result: run(command) }))
-            : { result: run(body) },
+            ? body.map((command: string[]) => ({
+                result: run(command, base64),
+              }))
+            : { result: run(body, base64) },
         ),
       );
     }),
