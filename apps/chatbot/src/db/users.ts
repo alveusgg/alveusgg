@@ -3,11 +3,20 @@ import { type AccessTokenWithUserId } from "@twurple/auth";
 
 const DEFAULT_ACCOUNT_PROVIDER = "twitch";
 
-export async function getUserRoles(userName: string) {
+export async function getUserRoles(twitchUserId: string) {
   return prisma.userRole
     .findMany({
       select: { role: true },
-      where: { user: { name: userName } },
+      where: {
+        user: {
+          accounts: {
+            some: {
+              provider: DEFAULT_ACCOUNT_PROVIDER,
+              providerAccountId: twitchUserId,
+            },
+          },
+        },
+      },
     })
     .then((userRoles) => userRoles.map(({ role }) => role));
 }
