@@ -8,7 +8,13 @@ vi.mock("@alveusgg/database", () => ({
 }));
 beforeEach(() => vi.resetAllMocks());
 
-test.each([{ code: "P2034" }, { code: "P2010", meta: { code: "1213" } }])(
+// Raw-query errors carry the MySQL error number on the driver adapter error
+const rawError = (originalCode: string) => ({
+  code: "P2010",
+  meta: { driverAdapterError: { cause: { originalCode } } },
+});
+
+test.each([{ code: "P2034" }, rawError("1213")])(
   "retries a rolled-back transaction on database deadlock: %j",
   async (error) => {
     transaction.mockRejectedValueOnce(error).mockResolvedValueOnce("committed");
@@ -18,14 +24,14 @@ test.each([{ code: "P2034" }, { code: "P2010", meta: { code: "1213" } }])(
 );
 
 test("deadlock retries remain bounded", async () => {
-  const error = { code: "P2010", meta: { code: "1213" } };
+  const error = rawError("1213");
   transaction.mockRejectedValue(error);
   await expect(presetTransaction(async () => undefined)).rejects.toBe(error);
   expect(transaction).toHaveBeenCalledTimes(3);
 });
 
 test("other raw-query failures are propagated without retry", async () => {
-  const error = { code: "P2010", meta: { code: "1146" } };
+  const error = rawError("1146");
   transaction.mockRejectedValue(error);
   await expect(presetTransaction(async () => undefined)).rejects.toBe(error);
   expect(transaction).toHaveBeenCalledTimes(1);

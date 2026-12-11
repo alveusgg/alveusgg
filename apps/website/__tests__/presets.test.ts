@@ -78,6 +78,7 @@ const command = {
   action: "save" as const,
   camera: "garden",
   name: "home",
+  authorization: "operator" as const,
   actor: { id: "123" },
 };
 const capture = {
@@ -192,12 +193,24 @@ describe("durable preset commands", () => {
     });
     expect(
       await commandPreset(
-        { ...command, actor: { id: "123", name: "New Name" } },
+        {
+          ...command,
+          authorization: undefined,
+          actor: { id: "123", name: "New Name" },
+        },
         { cooldownUserId: "123" },
       ),
     ).toMatchObject({ id });
     expect(db.cameraPresetCooldown.createMany).not.toHaveBeenCalled();
     expect(db.cameraPresetCooldown.updateMany).not.toHaveBeenCalled();
+  });
+
+  test("a new command without server authorization is rejected", async () => {
+    db.cameraPresetOperation.findUnique.mockResolvedValue(null);
+    await expect(
+      commandPreset({ ...command, authorization: undefined }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(db.cameraPresetOperation.create).not.toHaveBeenCalled();
   });
 
   test("another authenticated actor cannot reuse an existing operation UUID", async () => {
@@ -247,6 +260,38 @@ describe("durable preset commands", () => {
     ).toBe("completed");
     expect(db.cameraPresetOperation.update).not.toHaveBeenCalled();
   });
+
+  test("unknown load outcomes are durable and a UUID retry cannot dispatch them again", async () => {
+    const load = {
+      ...operation,
+      action: "load",
+      command: { ...command, action: "load" as const },
+      preset: { id, version: 1, position: capture.position },
+    };
+    const error =
+      "Load outcome unknown; it will not be automatically repeated.";
+    db.cameraPresetOperation.findUniqueOrThrow.mockResolvedValue(load);
+    expect(
+      await completePresetOperation({ id, status: "unknown", error }),
+    ).toMatchObject({ id, status: "unknown", error });
+    expect(db.cameraPresetOperation.update).toHaveBeenCalledWith({
+      where: { id },
+      data: { status: "unknown", error },
+    });
+    const settled = { ...load, status: "unknown", error };
+    db.cameraPresetOperation.findUnique.mockResolvedValue(settled);
+    db.cameraPresetOperation.findUniqueOrThrow.mockResolvedValue(settled);
+    expect(await commandPreset(load.command)).toMatchObject({
+      id,
+      status: "unknown",
+      error,
+    });
+    expect(
+      await completePresetOperation({ id, status: "completed" }),
+    ).toMatchObject({ status: "unknown", error });
+    expect(db.cameraPresetOperation.create).not.toHaveBeenCalled();
+    expect(dispatchFetch).not.toHaveBeenCalled();
+  });
 });
 
 describe("capture delivery and publication", () => {
@@ -254,13 +299,22 @@ describe("capture delivery and publication", () => {
     for (const invalid of [
       { ...capture, id: randomUUID() },
       { ...capture, camera: "fox" },
-      { ...capture, capturedAt: "2026-10-16T10:00:16.000Z" },
+      { ...capture, capturedAt: "2026-10-16T10:00:21.000Z" },
+      { ...capture, capturedAt: "2026-10-16T09:59:54.000Z" },
     ])
       await expect(preparePresetCapture(id, invalid)).rejects.toMatchObject({
         code: "CONFLICT",
       });
     expect(createUpload).not.toHaveBeenCalled();
     expect(captureMatchesOperation(capture, operation)).toBe(true);
+    // Small clock differences between control-api and the website are tolerated
+    for (const capturedAt of [
+      "2026-10-16T09:59:56.000Z",
+      "2026-10-16T10:00:19.000Z",
+    ])
+      expect(
+        captureMatchesOperation({ ...capture, capturedAt }, operation),
+      ).toBe(true);
   });
 
   test("delivered replay returns a receipt even after the operation failed, without recapture or upload", async () => {

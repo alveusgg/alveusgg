@@ -5,6 +5,17 @@ export const dbCode = (error: unknown) =>
   error !== null && typeof error === "object" && "code" in error
     ? error.code
     : undefined;
+// MySQL deadlocks from SELECT ... FOR UPDATE surface as raw-query errors. With
+// the MariaDB driver adapter, the MySQL error number is on the adapter error.
+function isRawDeadlock(error: unknown) {
+  if (dbCode(error) !== "P2010") return false;
+  const meta = (
+    error as {
+      meta?: { driverAdapterError?: { cause?: { originalCode?: unknown } } };
+    }
+  ).meta;
+  return meta?.driverAdapterError?.cause?.originalCode === "1213";
+}
 export async function presetTransaction<T>(
   fn: (tx: Transaction) => Promise<T>,
 ): Promise<T> {
@@ -15,17 +26,7 @@ export async function presetTransaction<T>(
         timeout: 15_000,
       });
     } catch (error) {
-      // MySQL deadlocks from SELECT ... FOR UPDATE surface as raw-query errors.
-      const rawDeadlock =
-        dbCode(error) === "P2010" &&
-        error !== null &&
-        typeof error === "object" &&
-        "meta" in error &&
-        error.meta !== null &&
-        typeof error.meta === "object" &&
-        "code" in error.meta &&
-        error.meta.code === "1213";
-      if ((dbCode(error) !== "P2034" && !rawDeadlock) || attempt >= 2)
+      if ((dbCode(error) !== "P2034" && !isRawDeadlock(error)) || attempt >= 2)
         throw error;
     }
   }

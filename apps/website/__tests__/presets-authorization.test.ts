@@ -82,7 +82,7 @@ function caller(session: Session | null) {
   const setHeader = vi.fn();
   return {
     api: presetsRouter.createCaller({
-      session,
+      getSession: async () => session,
       req: { headers: {} },
       res: { setHeader },
       prisma: db,

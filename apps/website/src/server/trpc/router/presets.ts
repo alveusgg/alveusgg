@@ -45,7 +45,7 @@ const presetSessionProcedure = publicProcedure.use(async ({ ctx, next }) => {
   const session =
     env.NODE_ENV === "development" && env.DISABLE_ADMIN_AUTH
       ? await getServerAuthSession(ctx, { allowDevAdmin: false })
-      : ctx.session;
+      : await ctx.getSession();
   return next({ ctx: { ...ctx, session } });
 });
 const presetUserProcedure = presetSessionProcedure.use(({ ctx, next }) => {
@@ -215,7 +215,7 @@ export const presetsRouter = router({
     .input(
       z.object({
         id: z.uuid(),
-        status: z.enum(["completed", "failed"]),
+        status: z.enum(["completed", "failed", "unknown"]),
         error: z.string().max(2000).optional(),
         result: z.json().optional(),
       }),

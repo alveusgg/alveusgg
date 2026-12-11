@@ -81,6 +81,7 @@ async function save(camera: string, name = "home") {
     action: "save",
     camera,
     name,
+    authorization: "operator" as const,
     actor: { id: "local-integration" },
   });
   const capture: CaptureMetadata = {
@@ -185,6 +186,7 @@ describe.skipIf(!enabled)(
         action: "save" as const,
         camera: cam,
         name: "home",
+        authorization: "operator" as const,
         actor: { id: "local-integration" },
       };
       const results = await Promise.all([
@@ -346,6 +348,7 @@ describe.skipIf(!enabled)(
         id: randomUUID(),
         action: "clear",
         camera: cam,
+        authorization: "operator" as const,
         actor: { id: "local-integration" },
       });
       await upload(await preparePresetCapture(operation.id, capture));
@@ -442,6 +445,7 @@ describe.skipIf(!enabled)(
         camera: cam,
         name: "home",
         newName: "renamed",
+        authorization: "operator" as const,
         actor: { id: "local-integration" },
       });
       expect(
@@ -456,6 +460,7 @@ describe.skipIf(!enabled)(
         action: "remove",
         camera: cam,
         name: "renamed",
+        authorization: "operator" as const,
         actor: { id: "local-integration" },
       });
       for (const { operation, capture } of [oldSlot, targetSlot]) {
@@ -492,6 +497,7 @@ describe.skipIf(!enabled)(
           camera: cam,
           name: "home",
           newName: "occupied",
+          authorization: "operator" as const,
           actor: { id: "local-integration" },
         }),
       ).rejects.toMatchObject({ code: "CONFLICT" });
@@ -790,6 +796,7 @@ describe.skipIf(!enabled)(
             camera: cam,
             action: "save",
             name: `page-${index}`,
+            authorization: "operator" as const,
             actor: { id: "local-integration" },
           },
           expectedCameraVersion: 0,
