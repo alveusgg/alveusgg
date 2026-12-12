@@ -285,7 +285,7 @@ export const env = createEnv({
     CF_STREAM_HOST: process.env.CF_STREAM_HOST,
     TRPC_API_SHARED_KEY: process.env.TRPC_API_SHARED_KEY || undefined,
     DONATIONS_MANAGER_API_KEY_LABEL:
-      process.env.DONATIONS_MANAGER_API_KEY_LABEL,
+      process.env.DONATIONS_MANAGER_API_KEY_LABEL || undefined,
     PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL:
       process.env.PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL,
     SENTRY_DSN: process.env.SENTRY_DSN,
