@@ -364,7 +364,7 @@ const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
                 className="block size-full rounded-2xl shadow-xl transition hover:scale-102 hover:shadow-2xl"
               >
                 <Twitch
-                  channel="alveussanctuary"
+                  channel="alveus"
                   muted
                   className="pointer-events-none rounded-2xl select-none"
                 />

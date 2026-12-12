@@ -466,7 +466,7 @@ const AboutTechPresetsPage: NextPage = () => {
                   consent="twitch"
                   className="aspect-video"
                 >
-                  <Twitch channel="alveussanctuary" />
+                  <Twitch channel="alveus" />
                 </Consent>
               )}
               {embed === "youtube" && (

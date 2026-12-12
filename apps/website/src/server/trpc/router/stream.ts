@@ -42,8 +42,8 @@ export const streamRouter = router({
 
   getSubscriptions: publicProcedure.query(async () => {
     // Get auth for the Twitch account
-    const twitchChannel = await prisma.twitchChannel.findFirst({
-      where: { username: channels.alveus.username },
+    const twitchChannel = await prisma.twitchChannel.findUnique({
+      where: { channelId: channels.alveus.id },
       select: {
         broadcasterAccount: {
           select: {
