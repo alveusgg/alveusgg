@@ -65,8 +65,8 @@ export const getStaticProps: GetStaticProps<{
 }> = async () => {
   try {
     // Get auth for the Twitch account
-    const twitchChannel = await prisma.twitchChannel.findFirst({
-      where: { username: channels.alveus.username },
+    const twitchChannel = await prisma.twitchChannel.findUnique({
+      where: { channelId: channels.alveus.id },
       select: {
         broadcasterAccount: {
           select: {
@@ -270,7 +270,7 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
   useChat(
     useMemo(() => {
       const param = queryArray(query.channels);
-      return param.length > 0 ? param : ["AlveusSanctuary", "AlveusGG"];
+      return param.length > 0 ? param : ["alveus", "AlveusGG"];
     }, [query.channels]),
     useCallback(
       (message: ChatMessage) => {

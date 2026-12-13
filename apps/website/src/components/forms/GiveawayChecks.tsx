@@ -111,11 +111,11 @@ export const GiveawayChecks = () => (
   <div className="flex flex-col gap-5">
     <GiveawayCheck
       name="twitch"
-      label="Follow AlveusSanctuary on Twitch"
-      url="https://twitch.tv/AlveusSanctuary"
+      label="Follow Alveus on Twitch"
+      url="https://twitch.tv/alveus"
     >
       <IconTwitch size={32} />
-      <span>Follow AlveusSanctuary on Twitch</span>
+      <span>Follow Alveus on Twitch</span>
     </GiveawayCheck>
 
     <GiveawayCheck

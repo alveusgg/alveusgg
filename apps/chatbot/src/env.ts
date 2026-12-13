@@ -10,6 +10,8 @@ const namesSchema = z
   .transform(transformCommaSeparatedStringToArray)
   .transform((names) => names.map((name) => name.toLowerCase()));
 
+const idsSchema = z.string().transform(transformCommaSeparatedStringToArray);
+
 const urlWithTrailingSlashSchema = z
   .url()
   .refine((url) => url.match(/https?:\/\/.*\//));
@@ -35,22 +37,20 @@ export const env = createEnv({
       .refine((level) => level !== undefined),
 
     // Users
-    MODERATOR_USER_NAMES: namesSchema.default(
-      [
-        // Channels
-        "alveussanctuary",
-        "AlveusGG",
-        // Staff
-        "Maya",
-        "SpaceVoyage",
-        "geologyrocks01",
-        "theconnorobrien",
-        "kayla_alveus",
-        // Admins
-        "pjeweb",
-        "MattIPv4",
-      ].map((name) => name.toLowerCase()),
-    ),
+    // Matched by Twitch user ID, which never changes for an account
+    MODERATOR_USER_IDS: idsSchema.default([
+      "636587384", // Alveus Sanctuary
+      "858050963", // AlveusGG
+      "1615364593", // ARRI
+      // Staff
+      "235835559", // Maya
+      "171828515", // SpaceVoyage
+      "551538396", // theconnorobrien
+      "814245444", // kayla_alveus
+      // Admins
+      "60734874", // pjeweb
+      "70822177", // MattIPv4
+    ]),
 
     // Website API
     API_BASE_URL: urlWithTrailingSlashSchema.default(

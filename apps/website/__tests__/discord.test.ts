@@ -12,9 +12,9 @@ test("wrapping fully qualified urls", async () => {
 
 test("wrapping multiple qualified urls", async () => {
   const example =
-    "http://twitch.tv/alveussanctuary, https://x.com/AlveusSanctuary, https://youtube.com/@AlveusSanctuary";
+    "http://twitch.tv/alveus, https://x.com/AlveusSanctuary, https://youtube.com/@AlveusSanctuary";
   const expected =
-    "<http://twitch.tv/alveussanctuary>, <https://x.com/AlveusSanctuary>, <https://youtube.com/@AlveusSanctuary>";
+    "<http://twitch.tv/alveus>, <https://x.com/AlveusSanctuary>, <https://youtube.com/@AlveusSanctuary>";
 
   const res = escapeLinksForDiscord(example);
 
@@ -22,8 +22,8 @@ test("wrapping multiple qualified urls", async () => {
 });
 
 test("not wrapping partial urls", async () => {
-  const example = "twitch.tv/alveussanctuary";
-  const expected = "twitch.tv/alveussanctuary";
+  const example = "twitch.tv/alveus";
+  const expected = "twitch.tv/alveus";
 
   const res = escapeLinksForDiscord(example);
 
@@ -32,9 +32,9 @@ test("not wrapping partial urls", async () => {
 
 test("not wrapping multiple partial urls", async () => {
   const example =
-    "twitch.tv/alveussanctuary, x.com/AlveusSanctuary, youtube.com/@AlveusSanctuary";
+    "twitch.tv/alveus, x.com/AlveusSanctuary, youtube.com/@AlveusSanctuary";
   const expected =
-    "twitch.tv/alveussanctuary, x.com/AlveusSanctuary, youtube.com/@AlveusSanctuary";
+    "twitch.tv/alveus, x.com/AlveusSanctuary, youtube.com/@AlveusSanctuary";
 
   const res = escapeLinksForDiscord(example);
 
@@ -43,9 +43,9 @@ test("not wrapping multiple partial urls", async () => {
 
 test("full message example", async () => {
   const example =
-    "We're live at https://twitch.tv/alveussanctuary! Georgie is a big cutie!";
+    "We're live at https://twitch.tv/alveus! Georgie is a big cutie!";
   const expected =
-    "We're live at <https://twitch.tv/alveussanctuary>! Georgie is a big cutie!";
+    "We're live at <https://twitch.tv/alveus>! Georgie is a big cutie!";
 
   const res = escapeLinksForDiscord(example);
 

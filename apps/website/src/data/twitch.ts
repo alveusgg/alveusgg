@@ -61,7 +61,7 @@ interface ChannelData {
 
 export const channels = {
   alveus: {
-    username: "AlveusSanctuary",
+    username: "Alveus",
     id: "636587384",
     calendarEventFilter: (event: CalendarEvent) =>
       /^alveus\b/i.test(event.category) &&
