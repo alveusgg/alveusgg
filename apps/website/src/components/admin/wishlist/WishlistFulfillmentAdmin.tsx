@@ -59,7 +59,7 @@ export function WishlistFulfillmentAdmin() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p>
               {funded.filter((i) => i.url?.includes("amazon.")).length} item(s)
-              can be added to an Amazon cart in one click.
+              are on Amazon.
             </p>
             <Link
               href={fundedQuery.data.amazonCartUrl}
@@ -67,7 +67,7 @@ export function WishlistFulfillmentAdmin() {
               className="flex items-center gap-1"
             >
               <IconAmazon className="size-4" />
-              Open pre-filled cart
+              Open Amazon cart
             </Link>
           </div>
         )}
