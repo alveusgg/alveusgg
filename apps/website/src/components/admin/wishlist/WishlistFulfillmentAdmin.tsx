@@ -12,6 +12,7 @@ import {
   approveButtonClasses,
   secondaryButtonClasses,
 } from "@/components/shared/form/Button";
+import { CheckboxField } from "@/components/shared/form/CheckboxField";
 
 import IconAmazon from "@/icons/IconAmazon";
 import IconCheck from "@/icons/IconCheck";
@@ -28,6 +29,9 @@ export function WishlistFulfillmentAdmin() {
   const markOpened = trpc.adminWishlist.markAsOpened.useMutation({
     onSettled: () => void fundedQuery.refetch(),
   });
+  const setOrdered = trpc.adminWishlist.setOrdered.useMutation({
+    onSettled: () => void fundedQuery.refetch(),
+  });
   const markRead = trpc.adminWishlist.markMessageRead.useMutation({
     onSettled: () => void messagesQuery.refetch(),
   });
@@ -36,6 +40,7 @@ export function WishlistFulfillmentAdmin() {
   });
 
   const funded = fundedQuery.data?.items ?? [];
+  const fundedError = markOpened.error ?? setOrdered.error;
   const messageItems = messagesQuery.data ?? [];
   const readError = markRead.error ?? markAllRead.error;
 
@@ -44,9 +49,9 @@ export function WishlistFulfillmentAdmin() {
       <Headline>Fully funded, ready to buy ({funded.length})</Headline>
 
       <Panel>
-        {markOpened.error && (
+        {fundedError && (
           <MessageBox variant="failure" className="mb-4">
-            <ProcedureErrorMessage error={markOpened.error} />
+            <ProcedureErrorMessage error={fundedError} />
           </MessageBox>
         )}
 
@@ -77,6 +82,7 @@ export function WishlistFulfillmentAdmin() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-700">
+                <th className="text-left">Ordered</th>
                 <th className="text-left">Item</th>
                 <th className="text-left">Category</th>
                 <th className="text-left">Price</th>
@@ -86,6 +92,25 @@ export function WishlistFulfillmentAdmin() {
             <tbody>
               {funded.map((item) => (
                 <tr key={item.id} className="border-b border-gray-700">
+                  <td className="p-1">
+                    <CheckboxField
+                      isSelected={item.orderedAt !== null}
+                      isDisabled={setOrdered.isPending}
+                      onChange={(ordered) =>
+                        setOrdered.mutate({ id: item.id, ordered })
+                      }
+                      aria-label={`Ordered ${item.title}`}
+                    >
+                      {item.orderedAt && (
+                        <span className="text-sm text-gray-400">
+                          {new Date(item.orderedAt).toLocaleDateString(
+                            "en-US",
+                            { month: "short", day: "numeric", year: "numeric" },
+                          )}
+                        </span>
+                      )}
+                    </CheckboxField>
+                  </td>
                   <td className="p-1">
                     <div className="text-lg">{item.title}</div>
                     {item.url && (

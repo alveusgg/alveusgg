@@ -1,6 +1,14 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  test,
+  vi,
+} from "vitest";
 
-import { getPublicWishlist } from "@/server/db/wishlist";
+import { type PublicWishlist, getPublicWishlist } from "@/server/db/wishlist";
 import type { Context } from "@/server/trpc/context";
 import { adminWishlistRouter } from "@/server/trpc/router/admin/wishlist";
 import { wishlistRouter } from "@/server/trpc/router/wishlist";
@@ -16,6 +24,7 @@ const { mockPrisma } = vi.hoisted(() => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
     },
     wishlistDonationOrder: {
@@ -995,5 +1004,84 @@ describe("funded item messages", () => {
     ).rejects.toThrow(expect.objectContaining({ code: "UNAUTHORIZED" }));
     expect(mockPrisma.wishlistItem.findMany).not.toHaveBeenCalled();
     expect(mockPrisma.wishlistDonationOrder.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("ordered products", () => {
+  test("marks a product ordered and clears it again", async () => {
+    mockPrisma.wishlistItem.updateMany.mockResolvedValue({ count: 1 });
+
+    const on = await adminCaller.setOrdered({ id: "item-1", ordered: true });
+    expect(on.orderedAt).toBeInstanceOf(Date);
+    expect(mockPrisma.wishlistItem.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "item-1", itemType: "PRODUCT" },
+      data: { orderedAt: expect.any(Date) },
+    });
+
+    const off = await adminCaller.setOrdered({ id: "item-1", ordered: false });
+    expect(off.orderedAt).toBeNull();
+    expect(mockPrisma.wishlistItem.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "item-1", itemType: "PRODUCT" },
+      data: { orderedAt: null },
+    });
+  });
+
+  test("refuses goals and missing items", async () => {
+    mockPrisma.wishlistItem.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      adminCaller.setOrdered({ id: "goal-1", ordered: true }),
+    ).rejects.toThrow("Only products can be marked as ordered");
+  });
+
+  test("lists funded products not yet ordered first", async () => {
+    mockPrisma.wishlistItem.findMany.mockResolvedValue([]);
+
+    await adminCaller.adminGetFullyFundedProducts();
+
+    expect(mockPrisma.wishlistItem.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { itemType: "PRODUCT", status: "FULFILLED" },
+        orderBy: [
+          { orderedAt: { sort: "asc", nulls: "first" } },
+          { updatedAt: "desc" },
+        ],
+      }),
+    );
+  });
+
+  test("rejects users without the wishlist permission", async () => {
+    await expect(
+      viewerCaller.setOrdered({ id: "item-1", ordered: true }),
+    ).rejects.toThrow(expect.objectContaining({ code: "UNAUTHORIZED" }));
+    expect(mockPrisma.wishlistItem.updateMany).not.toHaveBeenCalled();
+  });
+
+  test("never includes the ordered date in public item data", async () => {
+    const row = {
+      ...product,
+      orderedAt: new Date(),
+      fileStorageObjectId: null,
+    };
+    mockPrisma.wishlistItem.findMany.mockImplementation(
+      ({ select }: { select: Record<string, boolean> }) =>
+        Promise.resolve([
+          Object.fromEntries(
+            Object.entries(row).filter(([key]) => select[key]),
+          ),
+        ]),
+    );
+    mockPrisma.wishlistCategory.findMany.mockResolvedValue([]);
+    mockPrisma.fileStorageObject.findMany.mockResolvedValue([]);
+
+    const { items } = await getPublicWishlist();
+
+    const args = mockPrisma.wishlistItem.findMany.mock.calls[0]?.[0];
+    expect(args.select).not.toHaveProperty("orderedAt");
+    expect(items[0]).toMatchObject({ id: "item-1", title: "Heat lamp" });
+    expect(items[0]).not.toHaveProperty("orderedAt");
+    expectTypeOf<PublicWishlist["items"][number]>().not.toHaveProperty(
+      "orderedAt",
+    );
   });
 });

@@ -222,7 +222,10 @@ export const adminWishlistRouter = router({
     const items = await prisma.wishlistItem.findMany({
       where: { itemType: "PRODUCT", status: "FULFILLED" },
       include: { category: true },
-      orderBy: { updatedAt: "desc" },
+      orderBy: [
+        { orderedAt: { sort: "asc", nulls: "first" } },
+        { updatedAt: "desc" },
+      ],
     });
 
     const amazonItems = items.filter((i) => i.url?.includes("amazon."));
@@ -589,6 +592,23 @@ export const adminWishlistRouter = router({
         where: { id: input.donationOrderId },
         data: { messageReadAt: new Date() },
       });
+    }),
+
+  setOrdered: permittedProcedure
+    .input(z.object({ id: z.string(), ordered: z.boolean() }))
+    .mutation(async ({ input }) => {
+      const orderedAt = input.ordered ? new Date() : null;
+      const { count } = await prisma.wishlistItem.updateMany({
+        where: { id: input.id, itemType: "PRODUCT" },
+        data: { orderedAt },
+      });
+      if (count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Only products can be marked as ordered",
+        });
+      }
+      return { orderedAt };
     }),
 
   adminGetFundedItemMessages: permittedProcedure.query(async () => {
