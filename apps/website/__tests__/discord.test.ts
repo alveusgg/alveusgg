@@ -12,9 +12,9 @@ test("wrapping fully qualified urls", async () => {
 
 test("wrapping multiple qualified urls", async () => {
   const example =
-    "http://twitch.tv/alveus, https://x.com/AlveusSanctuary, https://youtube.com/@AlveusSanctuary";
+    "http://twitch.tv/alveus, https://x.com/AlveusSanctuary, https://youtube.com/@Alveus";
   const expected =
-    "<http://twitch.tv/alveus>, <https://x.com/AlveusSanctuary>, <https://youtube.com/@AlveusSanctuary>";
+    "<http://twitch.tv/alveus>, <https://x.com/AlveusSanctuary>, <https://youtube.com/@Alveus>";
 
   const res = escapeLinksForDiscord(example);
 
@@ -32,9 +32,9 @@ test("not wrapping partial urls", async () => {
 
 test("not wrapping multiple partial urls", async () => {
   const example =
-    "twitch.tv/alveus, x.com/AlveusSanctuary, youtube.com/@AlveusSanctuary";
+    "twitch.tv/alveus, x.com/AlveusSanctuary, youtube.com/@Alveus";
   const expected =
-    "twitch.tv/alveus, x.com/AlveusSanctuary, youtube.com/@AlveusSanctuary";
+    "twitch.tv/alveus, x.com/AlveusSanctuary, youtube.com/@Alveus";
 
   const res = escapeLinksForDiscord(example);
 
