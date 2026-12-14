@@ -79,7 +79,7 @@ const AboutTechPresetsPage: NextPage = () => {
   }, [zen]);
 
   const [selectedCamera, setSelectedCamera] = useState<Camera>(
-    typeSafeObjectKeys(cameras)[0]!,
+    () => typeSafeObjectKeys(cameras)[0]!,
   );
   const [selectedPosition, setSelectedPosition] = useState<number>();
 
