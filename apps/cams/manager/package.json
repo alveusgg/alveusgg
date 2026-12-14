@@ -13,7 +13,11 @@
     "@alveusgg/cams-control-client": "workspace:*",
     "hono": "^4.13.23",
     "jose": "^6.2.19",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@alveusgg/alveusgg-website": "workspace:*",
+    "@trpc/client": "^11.18.0",
+    "@trpc/server": "^11.18.0",
+    "superjson": "^2.2.7"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
