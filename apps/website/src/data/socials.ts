@@ -38,7 +38,7 @@ const socials = {
     live: false,
   },
   youtube: {
-    link: "https://www.youtube.com/AlveusSanctuary",
+    link: "https://www.youtube.com/@Alveus",
     title: "YouTube",
     live: true,
   },

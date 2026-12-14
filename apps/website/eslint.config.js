@@ -126,7 +126,6 @@ export default tseslint.config(
       // TODO: Additional React migrations are tracked in https://github.com/alveusgg/alveusgg/issues/2466.
       "@eslint-react/naming-convention-ref-name": "off",
       "@eslint-react/set-state-in-effect": "off",
-      "@eslint-react/use-state": "off",
       "@eslint-react/purity": "off",
     },
   },
