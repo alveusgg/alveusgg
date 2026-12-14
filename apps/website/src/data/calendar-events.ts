@@ -57,7 +57,7 @@ export const frequentLinks: FrequentLink[] = [
   },
   {
     label: "Alveus YouTube",
-    url: "https://youtube.com/@AlveusSanctuary",
+    url: "https://youtube.com/@Alveus",
   },
   {
     label: "Maya Twitch",
