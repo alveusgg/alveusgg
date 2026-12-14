@@ -89,7 +89,6 @@ export const env = createEnv({
     TWITCH_EXCLUDED_CLIPS: listOfSchema(z.string()).optional(),
     // The Twitch account that posts chat alerts, AlveusGG if unset
     TWITCH_ALERTS_USER_ID: z.string().optional(),
-    ACTION_API_SECRET: z.string(),
     CRON_SECRET: z.string().optional(),
     WEATHER_API_KEY: z.string().optional(),
     WEATHER_STATION_ID: z.string().optional(),
@@ -111,6 +110,13 @@ export const env = createEnv({
     FILE_STORAGE_PATH_STYLE: z.stringbool().optional().default(false),
     UPSTASH_QSTASH_URL: z.url().optional(),
     UPSTASH_QSTASH_KEY: z.string().optional(),
+    // Required when using QStash, to verify requests are from QStash
+    UPSTASH_QSTASH_CURRENT_SIGNING_KEY: process.env.UPSTASH_QSTASH_URL
+      ? z.string().min(1)
+      : z.string().optional(),
+    UPSTASH_QSTASH_NEXT_SIGNING_KEY: process.env.UPSTASH_QSTASH_URL
+      ? z.string().min(1)
+      : z.string().optional(),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     REDIS_URL: z.string().optional(),
@@ -240,7 +246,6 @@ export const env = createEnv({
     OAUTH_CLIENTS_JSON: process.env.OAUTH_CLIENTS_JSON,
     TWITCH_EXCLUDED_CLIPS: process.env.TWITCH_EXCLUDED_CLIPS,
     TWITCH_ALERTS_USER_ID: process.env.TWITCH_ALERTS_USER_ID,
-    ACTION_API_SECRET: process.env.ACTION_API_SECRET,
     CRON_SECRET: process.env.CRON_SECRET,
     WEATHER_API_KEY: process.env.WEATHER_API_KEY,
     WEATHER_STATION_ID: process.env.WEATHER_STATION_ID,
@@ -258,6 +263,10 @@ export const env = createEnv({
     FILE_STORAGE_PATH_STYLE: process.env.FILE_STORAGE_PATH_STYLE,
     UPSTASH_QSTASH_URL: process.env.UPSTASH_QSTASH_URL,
     UPSTASH_QSTASH_KEY: process.env.UPSTASH_QSTASH_KEY,
+    UPSTASH_QSTASH_CURRENT_SIGNING_KEY:
+      process.env.UPSTASH_QSTASH_CURRENT_SIGNING_KEY,
+    UPSTASH_QSTASH_NEXT_SIGNING_KEY:
+      process.env.UPSTASH_QSTASH_NEXT_SIGNING_KEY,
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     REDIS_URL: process.env.REDIS_URL,
