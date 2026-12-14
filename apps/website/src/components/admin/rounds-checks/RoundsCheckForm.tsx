@@ -92,9 +92,10 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
 
   const [name, setName] = useState(check?.name || "");
   const [imageType, setImageType] = useState<ActiveAmbassadorKey | "custom">(
-    check?.ambassador && isActiveAmbassadorKey(check.ambassador)
-      ? check.ambassador
-      : "custom",
+    () =>
+      check?.ambassador && isActiveAmbassadorKey(check.ambassador)
+        ? check.ambassador
+        : "custom",
   );
 
   const handleSubmit = useCallback(
