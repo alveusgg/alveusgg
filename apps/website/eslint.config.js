@@ -127,7 +127,6 @@ export default tseslint.config(
       "@eslint-react/naming-convention-ref-name": "off",
       "@eslint-react/set-state-in-effect": "off",
       "@eslint-react/use-state": "off",
-      "@eslint-react/no-unnecessary-use-prefix": "off",
       "@eslint-react/purity": "off",
     },
   },
