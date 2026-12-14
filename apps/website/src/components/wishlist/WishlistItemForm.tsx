@@ -15,9 +15,8 @@ import { getStringFromFormData } from "@/utils/forms";
 import { createImageUrl } from "@/utils/image";
 import { extractColorFromImage } from "@/utils/process-image";
 import { type RouterOutputs, trpc } from "@/utils/trpc";
+import makeFileUploader from "@/utils/upload";
 import { getWishlistArchiveConfirmation } from "@/utils/wishlist";
-
-import useFileUpload from "@/hooks/files/upload";
 
 import { MessageBox } from "@/components/shared/MessageBox";
 import { ProcedureErrorMessage } from "@/components/shared/ProcedureErrorMessage";
@@ -97,7 +96,7 @@ export function WishlistItemForm({
 
   const [imageError, setImageError] = useState<string | null>(null);
 
-  const upload = useFileUpload<ImageMimeType>(
+  const upload = makeFileUploader<ImageMimeType>(
     (signature) => createFileUpload.mutateAsync(signature),
     { allowedFileTypes: imageMimeTypes },
   );

@@ -22,8 +22,7 @@ import {
 } from "@/utils/files";
 import { typeSafeObjectEntries } from "@/utils/helpers";
 import { trpc } from "@/utils/trpc";
-
-import useFileUpload from "@/hooks/files/upload";
+import makeFileUploader from "@/utils/upload";
 
 import { MessageBox } from "@/components/shared/MessageBox";
 import { ProcedureErrorMessage } from "@/components/shared/ProcedureErrorMessage";
@@ -80,7 +79,7 @@ export function NotificationForm({
   const createFileUpload =
     trpc.adminNotifications.createFileUpload.useMutation();
 
-  const upload = useFileUpload<ImageMimeType>(
+  const upload = makeFileUploader<ImageMimeType>(
     (signature) => createFileUpload.mutateAsync(signature),
     { allowedFileTypes: imageMimeTypes },
   );
