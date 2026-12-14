@@ -6,6 +6,11 @@ import { createContext } from "@/server/trpc/context";
 import { appRouter } from "@/server/trpc/router/_app";
 import { captureException } from "@/server/utils/sentry";
 
+// Next.js API route config
+export const config = {
+  maxDuration: 60, // 60 Seconds is the maximum duration allowed in Hobby Plan
+};
+
 // export API handler
 export default createNextApiHandler({
   router: appRouter,

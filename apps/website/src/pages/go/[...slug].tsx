@@ -3,11 +3,9 @@ import type { GetServerSideProps } from "next";
 
 import { prisma } from "@alveusgg/database";
 
-import { callEndpoint } from "@/server/utils/queue";
+import { enqueue } from "@/server/utils/queue";
 
 import { getAnalyticsHeaders } from "@/utils/analytics-headers";
-
-import type { TrackClickSchema } from "@/pages/api/short-links/track-click";
 
 export const getServerSideProps: GetServerSideProps = async ({
   params,
@@ -26,7 +24,7 @@ export const getServerSideProps: GetServerSideProps = async ({
   }
 
   waitUntil(
-    callEndpoint<TrackClickSchema>("/api/short-links/track-click", {
+    enqueue("trackShortLinkClick", {
       id: shortLink.id,
       slug: shortLink.slug,
       link: shortLink.link,

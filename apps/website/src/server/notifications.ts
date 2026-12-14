@@ -5,7 +5,7 @@ import { type Notification, prisma } from "@alveusgg/database";
 import { env } from "@/env";
 
 import { triggerDiscordChannelWebhook } from "@/server/outgoing-webhooks";
-import { callEndpoint } from "@/server/utils/queue";
+import { enqueue } from "@/server/utils/queue";
 
 import type { NotificationCategory } from "@/data/notifications";
 import {
@@ -16,9 +16,6 @@ import {
 
 import { escapeLinksForDiscord, getDiscordTimestamp } from "@/utils/discord";
 import { getLinkDisplayText } from "@/utils/link-display";
-
-import type { CreatePushesOptions } from "@/pages/api/notifications/batched-create-notification-pushes";
-import type { RetryPushesOptions } from "@/pages/api/notifications/batched-retry-notification-pushes";
 
 type CreateNotificationData = {
   tag: string;
@@ -164,15 +161,12 @@ export async function retryPendingNotificationPushes() {
     }
 
     requests.push(
-      callEndpoint<RetryPushesOptions>(
-        `/api/notifications/batched-retry-notification-pushes`,
-        {
-          pushes: pendingPushes.map((push) => ({
-            ...push,
-            expiresAt: push.expiresAt.getTime(),
-          })),
-        },
-      ),
+      enqueue("batchedRetryNotificationPushes", {
+        pushes: pendingPushes.map((push) => ({
+          ...push,
+          expiresAt: push.expiresAt.getTime(),
+        })),
+      }),
     );
   }
 
@@ -208,14 +202,11 @@ async function sendNotificationPushes(notification: Notification) {
     }
 
     requests.push(
-      callEndpoint<CreatePushesOptions>(
-        `/api/notifications/batched-create-notification-pushes`,
-        {
-          notificationId: notification.id,
-          expiresAt: notification.expiresAt.getTime(),
-          subscriptionIds: subscriptions.map((s) => s.id),
-        },
-      ),
+      enqueue("batchedCreateNotificationPushes", {
+        notificationId: notification.id,
+        expiresAt: notification.expiresAt.getTime(),
+        subscriptionIds: subscriptions.map((s) => s.id),
+      }),
     );
 
     // Delay between batches to avoid rate limiting

@@ -136,3 +136,23 @@ const isAuthedSharedKey = t.middleware(({ ctx, next }) => {
 export const sharedKeyProcedure = t.procedure
   .use(logMutations)
   .use(isAuthedSharedKey);
+
+/**
+ * Reusable middleware to ensure
+ * the request comes with the action API secret
+ */
+const isAuthedQueue = t.middleware(({ ctx, next }) => {
+  const { authorization } = ctx.req.headers;
+  if (
+    authorization === undefined ||
+    !timingSafeCompareString(authorization, `Bearer ${env.ACTION_API_SECRET}`)
+  ) {
+    throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  return next({ ctx });
+});
+
+/**
+ * Protected procedure
+ **/
+export const queueProcedure = t.procedure.use(logMutations).use(isAuthedQueue);

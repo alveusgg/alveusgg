@@ -2,7 +2,7 @@ import { track } from "@vercel/analytics/server";
 import { z } from "zod";
 
 import { trackShortLinkClick } from "@/server/db/short-links";
-import { createTokenProtectedApiHandler } from "@/server/utils/api";
+import { createQueueTask } from "@/server/utils/queue";
 
 import { getAnalyticsHeaders } from "@/utils/analytics-headers";
 
@@ -12,12 +12,10 @@ const trackClickSchema = z.object({
   link: z.string(),
   headers: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
 });
-export type TrackClickSchema = z.infer<typeof trackClickSchema>;
 
-//API for short links tracking
-export default createTokenProtectedApiHandler(
-  trackClickSchema,
-  async ({ id, slug, link, headers }) => {
+export const trackShortLinkClickTask = createQueueTask({
+  schema: trackClickSchema,
+  action: async ({ id, slug, link, headers }) => {
     try {
       await trackShortLinkClick(id);
       await track(
@@ -31,4 +29,4 @@ export default createTokenProtectedApiHandler(
       return false;
     }
   },
-);
+});
