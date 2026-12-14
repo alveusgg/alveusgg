@@ -7,6 +7,9 @@ strictPeerDependencies: true
 dedupePeers: true
 autoDedupe: true
 
+lockfile:
+  includeResolutionSettings: true
+
 peerDependencyRules:
   allowedVersions:
     "next-superjson-plugin>next": "^16.0"
