@@ -13,7 +13,7 @@ type CreateFileUpload<AllowedFileType extends string = string> = (
   signature: FileSignature<AllowedFileType>,
 ) => Promise<SignedUploadInfo>;
 
-const useFileUpload = <AllowedFileType extends string = string>(
+const makeFileUploader = <AllowedFileType extends string = string>(
   createFileUpload: CreateFileUpload<AllowedFileType>,
   options: { allowedFileTypes?: Readonly<AllowedFileType[]> } = {},
 ) => {
@@ -55,4 +55,4 @@ const useFileUpload = <AllowedFileType extends string = string>(
   };
 };
 
-export default useFileUpload;
+export default makeFileUploader;
