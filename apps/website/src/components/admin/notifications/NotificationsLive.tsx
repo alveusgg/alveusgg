@@ -2,6 +2,8 @@ import { Fragment } from "react";
 
 import { trpc } from "@/utils/trpc";
 
+import { useTimestamp } from "@/hooks/timestamp";
+
 import DateTime from "@/components/content/DateTime";
 import { NotificationEntry } from "@/components/notifications/NotificationEntry";
 import { MessageBox } from "@/components/shared/MessageBox";
@@ -40,11 +42,11 @@ export function NotificationsLive() {
     },
   );
 
+  const now = useTimestamp();
+
   if (!recentNotifications.data) {
     return <p>Loading …</p>;
   }
-
-  const now = new Date();
 
   return (
     <div className="flex flex-col gap-4">
@@ -82,7 +84,7 @@ export function NotificationsLive() {
         {recentNotifications.data?.pages.map((page) => (
           <Fragment key={page.nextCursor}>
             {page.items.map((notification) => {
-              const isActive = notification.expiresAt > now;
+              const isActive = notification.expiresAt.getTime() > now;
 
               return (
                 <li
