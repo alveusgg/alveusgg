@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { classes } from "@/utils/classes";
 
@@ -62,6 +63,8 @@ const Footer = () => {
   // If this is a known crawler, we'll not load the video
   // This is an attempt to stop Google reporting unindexable video pages
   const crawler = useCrawler();
+
+  const [currentYear] = useState(() => new Date().getFullYear());
 
   return (
     <Section dark className="z-0 py-0" as="footer">
@@ -311,8 +314,8 @@ const Footer = () => {
               </span>
 
               <span>
-                Copyright &copy; {new Date().getFullYear()} Alveus Sanctuary.
-                All rights reserved.
+                Copyright &copy; {currentYear} Alveus Sanctuary. All rights
+                reserved.
               </span>
             </p>
           </div>
