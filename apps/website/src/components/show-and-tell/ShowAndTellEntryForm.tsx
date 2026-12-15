@@ -280,11 +280,11 @@ export function ShowAndTellEntryForm({
   );
 
   // Track the initial state to detect when the checkbox changes
-  const initialWantsToTrack = useRef(!!entry?.volunteeringMinutes);
+  const initialWantsToTrackRef = useRef(!!entry?.volunteeringMinutes);
 
   // Mark as changed when checkbox state changes
   useEffect(() => {
-    if (wantsToTrackGiveAnHour !== initialWantsToTrack.current) {
+    if (wantsToTrackGiveAnHour !== initialWantsToTrackRef.current) {
       markAsChanged();
     }
   }, [wantsToTrackGiveAnHour, markAsChanged]);

@@ -22,8 +22,8 @@ const POLL_INTERVAL_MS = 5000;
 const WishlistOverlayPage: NextPage = () => {
   const [queue, setQueue] = useState<AlertItem[]>([]);
   const [current, setCurrent] = useState<AlertItem | null>(null);
-  const seenIds = useRef<Set<string>>(new Set());
-  const isFirstLoad = useRef(true);
+  const seenIdsRef = useRef<Set<string>>(new Set());
+  const isFirstLoadRef = useRef(true);
 
   const recentQuery = trpc.wishlist.getRecentDonationAlerts.useQuery(
     undefined,
@@ -35,11 +35,11 @@ const WishlistOverlayPage: NextPage = () => {
   useEffect(() => {
     if (!recentQuery.data) return;
 
-    const fresh = recentQuery.data.filter((d) => !seenIds.current.has(d.id));
-    fresh.forEach((d) => seenIds.current.add(d.id));
+    const fresh = recentQuery.data.filter((d) => !seenIdsRef.current.has(d.id));
+    fresh.forEach((d) => seenIdsRef.current.add(d.id));
 
-    if (isFirstLoad.current) {
-      isFirstLoad.current = false;
+    if (isFirstLoadRef.current) {
+      isFirstLoadRef.current = false;
       return;
     }
     if (fresh.length > 0) setQueue((prev) => [...prev, ...fresh.reverse()]);

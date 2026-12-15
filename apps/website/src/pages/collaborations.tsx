@@ -111,13 +111,13 @@ const Creators = ({ className }: { className?: string }) => {
   }, [onScroll]);
 
   const [barDragging, setBarDragging] = useState(false);
-  const barStart = useRef(0);
+  const barStartRef = useRef(0);
   const barRef = useRef<HTMLDivElement>(null);
   const onBarMouseDown = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (bar.width === dots) return;
       setBarDragging(true);
-      barStart.current = e.clientX;
+      barStartRef.current = e.clientX;
       document.body.style.cursor = "grabbing";
     },
     [bar.width, dots],
@@ -136,14 +136,14 @@ const Creators = ({ className }: { className?: string }) => {
       if (!barParent) return;
 
       // Move the list proportionally to how far the bar moved in its container
-      const barDistance = e.clientX - barStart.current;
+      const barDistance = e.clientX - barStartRef.current;
       const barWidth = barParent.scrollWidth;
       const barPercentage = barDistance / barWidth;
       const listWidth = listElm.scrollWidth;
       const listDistance = listWidth * barPercentage;
 
       listElm.scrollBy({ left: listDistance });
-      barStart.current = e.clientX;
+      barStartRef.current = e.clientX;
     };
 
     const onMouseUp = () => {

@@ -34,13 +34,13 @@ const FoundAnimalPage: NextPage = () => {
   // Track the current queue of messages to display and the option being loaded
   const [queue, setQueue] = useState<Log[]>([]);
   const [loading, setLoading] = useState<FoundAnimalOption | null>(null);
-  const timer = useRef<NodeJS.Timeout>(null);
+  const timerRef = useRef<NodeJS.Timeout>(null);
 
   // Scroll to the bottom whenever the log changes
-  const container = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!container.current) return;
-    container.current.scrollTop = container.current.scrollHeight;
+    if (!containerRef.current) return;
+    containerRef.current.scrollTop = containerRef.current.scrollHeight;
   }, [log]);
 
   // When the user selects an option, queue up the messages to be displayed
@@ -62,7 +62,7 @@ const FoundAnimalPage: NextPage = () => {
     const remaining = queue.slice(1);
     if (!next) return;
 
-    timer.current = setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       if (!remaining.length) {
         setLoading((prev) => {
           if (prev) setFlow(prev.flow);
@@ -79,7 +79,7 @@ const FoundAnimalPage: NextPage = () => {
     // Clear the current queue
     setLoading(null);
     setQueue([]);
-    if (timer.current) clearTimeout(timer.current);
+    if (timerRef.current) clearTimeout(timerRef.current);
 
     // Reset the flow and the log
     setFlow(foundAnimal);
@@ -89,7 +89,7 @@ const FoundAnimalPage: NextPage = () => {
   // Clean up any timers when the component unmounts
   useEffect(() => {
     return () => {
-      if (timer.current) clearTimeout(timer.current);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
@@ -136,7 +136,7 @@ const FoundAnimalPage: NextPage = () => {
             </div>
 
             <div
-              ref={container}
+              ref={containerRef}
               className="flex shrink grow flex-col gap-2 overflow-y-auto p-4"
             >
               <div className="shrink grow" />

@@ -150,7 +150,7 @@ const AmbassadorItem = ({
   const fact = fullFact ? factSummary(fullFact) : undefined;
 
   // On touch, the first tap on a card with a fact shows it, the second opens
-  const pointerType = useRef<string>("mouse");
+  const pointerTypeRef = useRef<string>("mouse");
   const [armed, setArmed] = useState(false);
 
   return (
@@ -158,10 +158,10 @@ const AmbassadorItem = ({
       <Link
         href={`/ambassadors/${camelToKebab(key)}`}
         onPointerDown={(e: PointerEvent) => {
-          pointerType.current = e.pointerType;
+          pointerTypeRef.current = e.pointerType;
         }}
         onClick={(e: MouseEvent) => {
-          if (fact && pointerType.current === "touch" && !armed) {
+          if (fact && pointerTypeRef.current === "touch" && !armed) {
             e.preventDefault();
             setArmed(true);
           }
