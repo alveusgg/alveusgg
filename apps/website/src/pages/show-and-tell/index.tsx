@@ -222,20 +222,20 @@ const ShowAndTellIndexPage: NextPage<ShowAndTellPageProps> = ({
   }, [scrollTo]);
 
   // Track when the user is manually scrolling
-  const userScrolling = useRef(false);
-  const userScrollingTimeout = useRef<NodeJS.Timeout>(null);
+  const userScrollingRef = useRef(false);
+  const userScrollingTimeoutRef = useRef<NodeJS.Timeout>(null);
   const userScrollingTimeoutMs = 100;
   const onUserScroll = useCallback(() => {
-    userScrolling.current = true;
-    if (userScrollingTimeout.current)
-      clearTimeout(userScrollingTimeout.current);
-    userScrollingTimeout.current = setTimeout(() => {
-      userScrolling.current = false;
+    userScrollingRef.current = true;
+    if (userScrollingTimeoutRef.current)
+      clearTimeout(userScrollingTimeoutRef.current);
+    userScrollingTimeoutRef.current = setTimeout(() => {
+      userScrollingRef.current = false;
     }, userScrollingTimeoutMs);
   }, []);
 
   // When the user scrolls in presentation view, we want to debounce snapping
-  const scrollTrack = useRef<{
+  const scrollTrackRef = useRef<{
     element: HTMLElement;
     scroll: number;
     timer: NodeJS.Timeout;
@@ -250,29 +250,31 @@ const ShowAndTellIndexPage: NextPage<ShowAndTellPageProps> = ({
       if (
         !isPresentationView ||
         !currentEntryElementRef.current ||
-        !userScrolling.current
+        !userScrollingRef.current
       )
         return;
 
       // If we are currently debouncing, cancel the existing debounce
-      if (scrollTrack.current) clearTimeout(scrollTrack.current.timer);
+      if (scrollTrackRef.current) clearTimeout(scrollTrackRef.current.timer);
 
       // Create/update the scroll debounce
       const target = e.currentTarget;
-      scrollTrack.current = {
-        element: scrollTrack.current?.element || currentEntryElementRef.current,
-        scroll: scrollTrack.current?.scroll || target.scrollTop,
+      scrollTrackRef.current = {
+        element:
+          scrollTrackRef.current?.element || currentEntryElementRef.current,
+        scroll: scrollTrackRef.current?.scroll || target.scrollTop,
         timer: setTimeout(() => {
-          if (!scrollTrack.current || !currentEntryElementRef.current) return;
+          if (!scrollTrackRef.current || !currentEntryElementRef.current)
+            return;
 
           // Get the distance we've scrolled since the start of the debounce
-          const distance = target.scrollTop - scrollTrack.current.scroll;
+          const distance = target.scrollTop - scrollTrackRef.current.scroll;
 
           // If we're on the same element we started on,
           // move up/down based on scroll distance
           let scroll = currentEntryElementRef.current;
           if (
-            scroll === scrollTrack.current.element &&
+            scroll === scrollTrackRef.current.element &&
             Math.abs(distance) > target.offsetHeight * scrollThreshold
           ) {
             scroll =
@@ -287,7 +289,7 @@ const ShowAndTellIndexPage: NextPage<ShowAndTellPageProps> = ({
           }
 
           // Reset the debounce
-          scrollTrack.current = null;
+          scrollTrackRef.current = null;
         }, scrollDebounce),
       };
     },

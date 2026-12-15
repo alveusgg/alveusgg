@@ -170,11 +170,11 @@ const NetworkEdge = ({
   // Track if the user is hovering, or if the edge is focused
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const cleanup = useRef<() => void>(null);
+  const cleanupRef = useRef<() => void>(null);
   const ref = useCallback((node: SVGGElement | null) => {
-    if (cleanup.current) {
-      cleanup.current();
-      cleanup.current = null;
+    if (cleanupRef.current) {
+      cleanupRef.current();
+      cleanupRef.current = null;
     }
 
     if (node) {
@@ -196,7 +196,7 @@ const NetworkEdge = ({
           setTabIndex = true;
         }
 
-        cleanup.current = () => {
+        cleanupRef.current = () => {
           parent.removeEventListener("mouseenter", mouseEnter);
           parent.removeEventListener("mouseleave", mouseLeave);
           parent.removeEventListener("focus", focus);

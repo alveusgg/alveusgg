@@ -124,19 +124,21 @@ const DonorTreesPage: NextPage = () => {
   // tree is centered, and is cleared on the next move to a different tree.
   // Clearing also lets re-searching the same name zoom again, since the focus
   // keys on the otherwise-stable annotation reference.
-  const search = useRef<{ active: ActiveSelection | null; landed: boolean }>({
-    active: null,
-    landed: false,
-  });
+  const searchRef = useRef<{ active: ActiveSelection | null; landed: boolean }>(
+    {
+      active: null,
+      landed: false,
+    },
+  );
   useEffect(() => {
     const onSearchedTree = DONOR_TREES[currentIndex]?.id === active?.treeId;
-    if (active !== search.current.active) {
+    if (active !== searchRef.current.active) {
       // New search (or cleared): (re)start the phase, already landed if the
       // searched tree is the one we're on.
-      search.current = { active, landed: !!active && onSearchedTree };
+      searchRef.current = { active, landed: !!active && onSearchedTree };
     } else if (active && onSearchedTree) {
-      search.current.landed = true;
-    } else if (active && search.current.landed) {
+      searchRef.current.landed = true;
+    } else if (active && searchRef.current.landed) {
       setActive(null);
     }
   }, [active, currentIndex]);
