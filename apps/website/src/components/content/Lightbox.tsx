@@ -24,10 +24,12 @@ type LightboxProps = {
 
 const Lightbox = ({ open, onClose, items, className }: LightboxProps) => {
   // Whenever the lightbox opens, we want to scroll to the item that was opened
-  const [scrollTo, setScrollTo] = useState<string>();
-  useEffect(() => {
+  const [scrollTo, setScrollTo] = useState(open);
+  const [previousOpen, setPreviousOpen] = useState(open);
+  if (open !== previousOpen) {
+    setPreviousOpen(open);
     setScrollTo(open);
-  }, [open]);
+  }
 
   // Track which item is currently scrolled into view
   const [activeKey, setActiveKey] = useState<string>();

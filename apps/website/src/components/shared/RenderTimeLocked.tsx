@@ -5,6 +5,7 @@ function useIsTimeLocked(lockedUntil: Date | undefined) {
 
   useEffect(() => {
     if (!lockedUntil) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- The lock depends on the current time, which differs between the server and the browser.
       setLocked(false);
       return;
     }

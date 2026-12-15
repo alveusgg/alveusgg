@@ -1,5 +1,5 @@
 import { WebRTCPlayer } from "@eyevinn/webrtc-player";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { trpc } from "@/utils/trpc";
 
@@ -12,14 +12,8 @@ const LiveCamFeed = () => {
   // Continue to use the first URL we're given until we get an error
   // We do this to avoid the player being continually reloaded,
   //  as the first URL will keep working as long as it isn't reloaded
-  useEffect(() => {
-    if (feedUrl.isError) {
-      setUrl(undefined);
-      return;
-    }
-
-    setUrl((prev) => prev ?? feedUrl.data?.url);
-  }, [feedUrl.isError, feedUrl.data?.url]);
+  const nextUrl = feedUrl.isError ? undefined : (url ?? feedUrl.data?.url);
+  if (nextUrl !== url) setUrl(nextUrl);
 
   const ref = useCallback(
     (video: HTMLVideoElement) => {

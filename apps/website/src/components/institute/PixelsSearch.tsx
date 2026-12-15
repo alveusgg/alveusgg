@@ -35,10 +35,13 @@ const PixelsSearch = ({
   const { query, replace, isReady } = useRouter();
 
   // Sync search state with URL query on mount and query changes
-  const [search, setSearch] = useState("");
-  useEffect(() => {
-    setSearch(typeof query.s === "string" ? query.s : "");
-  }, [query.s]);
+  const querySearch = typeof query.s === "string" ? query.s : "";
+  const [search, setSearch] = useState(querySearch);
+  const [previousQuerySearch, setPreviousQuerySearch] = useState(querySearch);
+  if (querySearch !== previousQuerySearch) {
+    setPreviousQuerySearch(querySearch);
+    setSearch(querySearch);
+  }
 
   const updateSearch = (value: string) => {
     // Update local state immediately for responsive UI

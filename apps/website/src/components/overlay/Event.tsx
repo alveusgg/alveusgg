@@ -1,8 +1,6 @@
 import { keepPreviousData } from "@tanstack/react-query";
 import { type HTMLProps, useEffect, useState } from "react";
 
-import type { CalendarEvent } from "@alveusgg/database";
-
 import { getFormattedTitle } from "@/data/calendar-events";
 import { channels } from "@/data/twitch";
 
@@ -35,33 +33,11 @@ const Event = ({ className, ...props }: HTMLProps<HTMLDivElement>) => {
     { enabled: upcomingRange !== undefined, placeholderData: keepPreviousData },
   );
 
-  // Ensure we hold a stable reference to the event
-  const [event, setEvent] = useState<CalendarEvent>();
-  useEffect(() => {
-    if (!events) return;
+  // Keep the last events we got, so a failed refresh doesn't hide the event
+  const [lastEvents, setLastEvents] = useState(events);
+  if (events && events !== lastEvents) setLastEvents(events);
 
-    const upcoming = events.find(channels.alveus.calendarEventFilter);
-    if (!upcoming) {
-      setEvent(undefined);
-      return;
-    }
-
-    const hasChanged =
-      !event ||
-      Object.entries(upcoming).some(([key, value]) => {
-        if (!(key in event)) return true;
-        const val = event[key as keyof CalendarEvent];
-
-        // Handle dates as they are objects
-        if (value instanceof Date && val instanceof Date) {
-          return value.getTime() !== val.getTime();
-        }
-        return value !== val;
-      });
-    if (hasChanged) {
-      setEvent(upcoming);
-    }
-  }, [events, event]);
+  const event = lastEvents?.find(channels.alveus.calendarEventFilter);
 
   if (!event) return null;
 

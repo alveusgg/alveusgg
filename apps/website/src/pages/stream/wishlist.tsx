@@ -20,8 +20,9 @@ const ALERT_DURATION_MS = 8000;
 const POLL_INTERVAL_MS = 5000;
 
 const WishlistOverlayPage: NextPage = () => {
+  // The alert on screen is the first one in the queue
   const [queue, setQueue] = useState<AlertItem[]>([]);
-  const [current, setCurrent] = useState<AlertItem | null>(null);
+  const current = queue[0];
   const seenIdsRef = useRef<Set<string>>(new Set());
   const isFirstLoadRef = useRef(true);
 
@@ -45,18 +46,14 @@ const WishlistOverlayPage: NextPage = () => {
     if (fresh.length > 0) setQueue((prev) => [...prev, ...fresh.reverse()]);
   }, [recentQuery.data]);
 
-  useEffect(() => {
-    if (current || queue.length === 0) return;
-    const [next, ...rest] = queue;
-    setCurrent(next ?? null);
-    setQueue(rest);
-  }, [current, queue]);
-
-  // Dismiss the current alert. This is a separate effect keyed only on
-  // `current`, so setting `current` above doesn't clear this timer.
+  // Dismiss the current alert, which moves on to the next one. This is keyed
+  // only on `current`, so new donations joining the queue don't reset the timer.
   useEffect(() => {
     if (!current) return;
-    const timer = setTimeout(() => setCurrent(null), ALERT_DURATION_MS);
+    const timer = setTimeout(
+      () => setQueue((prev) => prev.slice(1)),
+      ALERT_DURATION_MS,
+    );
     return () => clearTimeout(timer);
   }, [current]);
 

@@ -543,6 +543,7 @@ const CollaborationsPage: NextPage = () => {
 
   useEffect(() => {
     const hash = window.location.hash.slice(1);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The URL hash is only known in the browser, after hydration.
     if (hash in lightboxItems) setLightboxOpen(hash);
   }, [lightboxItems]);
 
@@ -553,14 +554,14 @@ const CollaborationsPage: NextPage = () => {
 
   // A deep link to a collaboration hidden by the search clears the search
   const router = useRouter();
-  const [pendingSlug, setPendingSlug] = useState<string>();
+  const pendingSlugRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     const onHash = () => {
       const slug = decodeURIComponent(window.location.hash.slice(1));
       if (!slugs.has(slug)) return;
       if (document.getElementById(slug)) return;
       setQuery("");
-      setPendingSlug(slug);
+      pendingSlugRef.current = slug;
     };
     onHash();
     window.addEventListener("hashchange", onHash);
@@ -570,11 +571,12 @@ const CollaborationsPage: NextPage = () => {
       router.events.off("hashChangeComplete", onHash);
     };
   }, [router.events]);
+  // Once the cleared search has re-rendered the list, scroll to the collaboration
   useEffect(() => {
-    if (!pendingSlug) return;
-    document.getElementById(pendingSlug)?.scrollIntoView();
-    setPendingSlug(undefined);
-  }, [pendingSlug, filtered]);
+    if (!pendingSlugRef.current) return;
+    document.getElementById(pendingSlugRef.current)?.scrollIntoView();
+    pendingSlugRef.current = undefined;
+  }, [filtered]);
 
   return (
     <>
