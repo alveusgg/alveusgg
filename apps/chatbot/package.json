@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@alveusgg/database": "workspace:*",
-    "@sentry/node": "^11.23.0",
+    "@sentry/node": "^11.25.0",
     "@t3-oss/env-core": "^0.13.11",
     "@trpc/client": "^11.36.8",
     "@trpc/server": "^11.36.8",
