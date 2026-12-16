@@ -11,6 +11,8 @@ import {
 import { classes } from "@/utils/classes";
 import { visibleUnderCursor } from "@/utils/dom";
 
+import useResettableState from "@/hooks/resettable";
+
 import IconX from "@/icons/IconX";
 
 import Carousel from "./Carousel";
@@ -24,12 +26,7 @@ type LightboxProps = {
 
 const Lightbox = ({ open, onClose, items, className }: LightboxProps) => {
   // Whenever the lightbox opens, we want to scroll to the item that was opened
-  const [scrollTo, setScrollTo] = useState(open);
-  const [previousOpen, setPreviousOpen] = useState(open);
-  if (open !== previousOpen) {
-    setPreviousOpen(open);
-    setScrollTo(open);
-  }
+  const [scrollTo, setScrollTo] = useResettableState(open);
 
   // Track which item is currently scrolled into view
   const [activeKey, setActiveKey] = useState<string>();
@@ -48,7 +45,7 @@ const Lightbox = ({ open, onClose, items, className }: LightboxProps) => {
         setScrollTo(undefined);
       }
     },
-    [scrollTo],
+    [scrollTo, setScrollTo],
   );
 
   // Pause video iframes in the item that just scrolled out of view

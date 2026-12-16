@@ -30,6 +30,7 @@ import { sortPresets } from "@/utils/sort-presets";
 import { camelToKebab } from "@/utils/string-case";
 import { trpc } from "@/utils/trpc";
 
+import useResettableState from "@/hooks/resettable";
 import useLocalStorage from "@/hooks/storage";
 import useSubscriberAccess from "@/hooks/subscription";
 import useTooltip from "@/hooks/tooltip";
@@ -295,13 +296,8 @@ const PresetList = ({
   camera: Camera;
   zoom?: boolean;
 }) => {
-  const [search, setSearch] = useState("");
-  const [previousCamera, setPreviousCamera] = useState(camera);
-  if (camera !== previousCamera) {
-    setPreviousCamera(camera);
-    // Reset the search presets when the selected camera changes
-    setSearch("");
-  }
+  // Reset the search presets when the selected camera changes
+  const [search, setSearch] = useResettableState("", camera);
 
   const [view, setView] = useLocalStorage<PresetView>(
     "presets:view",
