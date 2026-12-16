@@ -316,10 +316,10 @@ importers:
         specifier: ^0.13.11
         version: 0.13.11(typescript@6.0.3)(valibot@1.4.2)(zod@4.6.7)
       '@trpc/client':
-        specifier: ^11.18.0
+        specifier: ^11.36.8
         version: 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
       '@trpc/server':
-        specifier: ^11.18.0
+        specifier: ^11.36.8
         version: 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
       '@twurple/api':
         specifier: ^8.2.0
@@ -488,10 +488,10 @@ importers:
         specifier: ^11.10.0
         version: 11.23.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.62.2)(vite@7.3.7)(webpack@5.113.0)(wrangler@4.172.1)
       '@trpc/client':
-        specifier: ^11.18.0
+        specifier: ^11.36.8
         version: 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
       '@trpc/server':
-        specifier: ^11.18.0
+        specifier: ^11.36.8
         version: 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
       hono:
         specifier: ^4.13.23
@@ -612,16 +612,16 @@ importers:
         specifier: ^5.108.7
         version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
       '@trpc/client':
-        specifier: ^11.18.0
+        specifier: ^11.36.8
         version: 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
       '@trpc/next':
         specifier: ^11.36.8
         version: 11.36.8(@tanstack/react-query@5.108.7)(@trpc/client@11.36.8)(@trpc/react-query@11.36.8)(@trpc/server@11.36.8)(next@16.5.1)(react-dom@19.3.1)(react@19.3.1)(typescript@6.0.3)
       '@trpc/react-query':
-        specifier: ^11.18.0
+        specifier: ^11.36.8
         version: 11.36.8(@tanstack/react-query@5.108.7)(@trpc/client@11.36.8)(@trpc/server@11.36.8)(react@19.3.1)(typescript@6.0.3)
       '@trpc/server':
-        specifier: ^11.18.0
+        specifier: ^11.36.8
         version: 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
       '@twurple/chat':
         specifier: ^8.2.0
