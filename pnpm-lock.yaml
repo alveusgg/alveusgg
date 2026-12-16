@@ -256,7 +256,7 @@ importers:
         version: 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8)
 
   apps/cams/manager:
     dependencies:
@@ -299,7 +299,7 @@ importers:
         version: 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8)
       wrangler:
         specifier: ^4.172.1
         version: 4.172.1(@types/node@24.19.4)(vitest@5.1.2)
@@ -375,7 +375,7 @@ importers:
         version: 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8)
 
   apps/database:
     dependencies:
@@ -474,7 +474,7 @@ importers:
         version: 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8)
 
   apps/donations/worker:
     dependencies:
@@ -486,7 +486,7 @@ importers:
         version: link:../neon-crm-api
       '@sentry/cloudflare':
         specifier: ^11.10.0
-        version: 11.25.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.62.2)(vite@7.3.7)(webpack@5.113.0)(wrangler@4.172.1)
+        version: 11.25.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.62.2)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.172.1)
       '@trpc/client':
         specifier: ^11.36.8
         version: 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
@@ -538,7 +538,7 @@ importers:
         version: 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8)
       wrangler:
         specifier: ^4.172.1
         version: 4.172.1(@types/node@24.19.4)(vitest@5.1.2)
@@ -601,7 +601,7 @@ importers:
         version: 0.7.1
       '@sentry/nextjs':
         specifier: ^11.25.0
-        version: 11.25.0(@cloudflare/workers-types@5.20261207.1)(next@16.5.1)(react@19.3.1)(vite@7.3.7)(webpack@5.113.0)(wrangler@4.172.1)
+        version: 11.25.0(@cloudflare/workers-types@5.20261207.1)(next@16.5.1)(react@19.3.1)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.172.1)
       '@t3-oss/env-nextjs':
         specifier: ^0.13.11
         version: 0.13.11(typescript@6.0.3)(valibot@1.6.0)(zod@4.6.7)
@@ -863,7 +863,7 @@ importers:
         version: 8.75.0(eslint@10.16.0)(supports-color@10.2.2)(typescript@6.0.3)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7)
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8)
       webpack:
         specifier: ^5.113.0
         version: 5.113.0(@swc/core@1.4.17)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6)
@@ -6819,8 +6819,8 @@ packages:
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
-  vite@7.3.7:
-    resolution: {integrity: sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA==}
+  vite@7.3.8:
+    resolution: {integrity: sha512-3tTi78MAKhVk9h+YZVXMQ8POmneJuE97QUPAWtJghHzhH7BAyiqQOC2KZh1DWOsu/USB2cRXhznPByaabvYXfw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -7456,7 +7456,7 @@ snapshots:
       dotenv: 16.3.1
       undici: 7.30.2
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7)
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8)
 
   '@corex/deepmerge@4.0.43': {}
 
@@ -9022,7 +9022,7 @@ snapshots:
       rollup: 4.62.2
       webpack: 5.113.0(@swc/core@1.4.17)(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.34)(sharp@0.35.6)
 
-  '@sentry/cloudflare@11.25.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.62.2)(vite@7.3.7)(webpack@5.113.0)(wrangler@4.172.1)':
+  '@sentry/cloudflare@11.25.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.62.2)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.172.1)':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@sentry/bundler-plugins': 11.25.0(rollup@4.62.2)(webpack@5.113.0)
@@ -9033,7 +9033,7 @@ snapshots:
       magic-string: 0.30.21
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261207.1
-      vite: 7.3.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       wrangler: 4.172.1(@types/node@24.19.4)(vitest@5.1.2)
     transitivePeerDependencies:
       - rollup
@@ -9049,13 +9049,13 @@ snapshots:
     dependencies:
       '@sentry/core': 11.25.0
 
-  '@sentry/nextjs@11.25.0(@cloudflare/workers-types@5.20261207.1)(next@16.5.1)(react@19.3.1)(vite@7.3.7)(webpack@5.113.0)(wrangler@4.172.1)':
+  '@sentry/nextjs@11.25.0(@cloudflare/workers-types@5.20261207.1)(next@16.5.1)(react@19.3.1)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.172.1)':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.62.2)
       '@sentry/browser-utils': 11.25.0
       '@sentry/bundler-plugins': 11.25.0(rollup@4.62.2)(webpack@5.113.0)
-      '@sentry/cloudflare': 11.25.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.62.2)(vite@7.3.7)(webpack@5.113.0)(wrangler@4.172.1)
+      '@sentry/cloudflare': 11.25.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.62.2)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.172.1)
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.25.0
       '@sentry/node': 11.25.0(rollup@4.62.2)(webpack@5.113.0)
@@ -9898,14 +9898,14 @@ snapshots:
       d3-time-format: 4.1.0
       internmap: 2.0.3
 
-  '@vitest/mocker@5.1.2(vite@7.3.7)':
+  '@vitest/mocker@5.1.2(vite@7.3.8)':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 7.3.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
 
   '@vitest/spy@5.1.2': {}
 
@@ -12886,7 +12886,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.2
 
-  vite@7.3.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
+  vite@7.3.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -12903,10 +12903,10 @@ snapshots:
       tsx: 4.23.15
       yaml: 2.9.1
 
-  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.7):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.4)(jsdom@31.0.1)(vite@7.3.8):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@7.3.7)
+      '@vitest/mocker': 5.1.2(vite@7.3.8)
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -12917,7 +12917,7 @@ snapshots:
       tinybench: 6.2.4
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
-      vite: 7.3.7(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
+      vite: 7.3.8(@types/node@24.19.4)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
