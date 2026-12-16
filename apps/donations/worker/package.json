@@ -17,15 +17,15 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
     "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
-    "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-import-x": "^4.18.1",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.19.0",
     "globals": "^17.15.0",
     "jpeg-js": "^0.4.4",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.172.1"
   },
   "dependencies": {
     "@alveusgg/donations-core": "workspace:*",
