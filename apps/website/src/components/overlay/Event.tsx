@@ -1,5 +1,5 @@
 import { keepPreviousData } from "@tanstack/react-query";
-import { type HTMLProps, useEffect, useState } from "react";
+import { type HTMLProps, useEffect, useMemo, useState } from "react";
 
 import type { CalendarEvent } from "@alveusgg/database";
 
@@ -69,7 +69,10 @@ const Event = ({ className, ...props }: HTMLProps<HTMLDivElement>) => {
 
   // Ensure we hold a stable reference to the event
   const [event, setEvent] = useState<CalendarEvent>();
-  const stableEvent = getStableEvent(event, events);
+  const stableEvent = useMemo(
+    () => getStableEvent(event, events),
+    [event, events],
+  );
   if (stableEvent !== event) setEvent(stableEvent);
 
   if (!event) return null;

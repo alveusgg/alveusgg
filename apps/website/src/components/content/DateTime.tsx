@@ -1,39 +1,16 @@
-import { useSyncExternalStore } from "react";
+import { type DateTimeFormat } from "@/utils/datetime";
 
-import {
-  type DateTimeFormat,
-  formatDateTime,
-  formatDateTimeLocal,
-} from "@/utils/datetime";
-import { DATETIME_ALVEUS_ZONE } from "@/utils/timezone";
+import { useHydrationSafeLocalTime } from "@/hooks/timezone";
 
 type DateTimeProps = {
   date: Date;
   format?: Partial<DateTimeFormat>;
 };
 
-const emptySubscribe = () => () => {};
-
 const DateTime = ({ date, format }: DateTimeProps) => {
-  // The visitor's time zone is only known on the client, so the server (and hydration)
-  // renders in Alveus' time zone, then the client switches to the visitor's
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    () => true, // Client snapshot
-    () => false, // Server snapshot
-  );
+  const formattedDate = useHydrationSafeLocalTime(date, format);
 
-  return (
-    <time dateTime={date.toISOString()}>
-      {isClient
-        ? formatDateTimeLocal(date, format)
-        : formatDateTime(
-            date,
-            { ...format, timezone: format?.timezone ?? true },
-            { zone: DATETIME_ALVEUS_ZONE },
-          )}
-    </time>
-  );
+  return <time dateTime={date.toISOString()}>{formattedDate}</time>;
 };
 
 export default DateTime;
