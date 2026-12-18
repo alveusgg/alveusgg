@@ -13,7 +13,7 @@ const socials = {
     live: true,
   },
   instagram: {
-    link: "https://www.instagram.com/alveussanctuary",
+    link: "https://www.instagram.com/alveus",
     title: "Instagram",
     live: false,
   },
