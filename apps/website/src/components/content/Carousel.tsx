@@ -55,14 +55,14 @@ const Carousel = ({
   const reducedMotion = usePrefersReducedMotion();
 
   // Track the latest items in a ref, so scrolled doesn't need it as a dependency
-  const latestItems = useRef(items);
+  const latestItemsRef = useRef(items);
   useEffect(() => {
-    latestItems.current = items;
+    latestItemsRef.current = items;
   }, [items]);
 
   // Allow the user to scroll to the next/previous image
   const ref = useRef<HTMLDivElement>(null);
-  const last = useRef<{ left: number; right: number }>(null);
+  const lastRef = useRef<{ left: number; right: number }>(null);
   const move = useCallback((direction: "left" | "right") => {
     const { current } = ref;
     if (!current || !current.children[0]) return;
@@ -90,13 +90,16 @@ const Carousel = ({
     const listener = () => {
       if (Math.round(current.scrollLeft) === offset) {
         current.removeEventListener("scroll", listener);
-        last.current = { left: current.scrollLeft, right: current.scrollLeft };
+        lastRef.current = {
+          left: current.scrollLeft,
+          right: current.scrollLeft,
+        };
       }
     };
     current.addEventListener("scroll", listener);
 
     // Scroll to the new offset
-    last.current = {
+    lastRef.current = {
       left: Math.min(current.scrollLeft, offset),
       right: Math.max(current.scrollLeft, offset),
     };
@@ -108,12 +111,12 @@ const Carousel = ({
 
   // If the user interacts, we want to pause the auto-scroll for a bit
   const [paused, setPaused] = useState(false);
-  const pausedTimeout = useRef<NodeJS.Timeout>(null);
+  const pausedTimeoutRef = useRef<NodeJS.Timeout>(null);
   const interacted = useCallback(() => {
     if (auto) {
       setPaused(true);
-      if (pausedTimeout.current) clearTimeout(pausedTimeout.current);
-      pausedTimeout.current = setTimeout(() => setPaused(false), auto * 2);
+      if (pausedTimeoutRef.current) clearTimeout(pausedTimeoutRef.current);
+      pausedTimeoutRef.current = setTimeout(() => setPaused(false), auto * 2);
     }
   }, [auto]);
 
@@ -135,9 +138,15 @@ const Carousel = ({
     const { width } = current.children[0].getBoundingClientRect();
 
     // If we've moved the half a width to the left of the last from/to, we've scrolled
-    if (last.current && current.scrollLeft < last.current.left - width / 2)
+    if (
+      lastRef.current &&
+      current.scrollLeft < lastRef.current.left - width / 2
+    )
       interacted();
-    if (last.current && current.scrollLeft > last.current.right + width / 2)
+    if (
+      lastRef.current &&
+      current.scrollLeft > lastRef.current.right + width / 2
+    )
       interacted();
 
     // Check how close we are to the ends
@@ -162,7 +171,7 @@ const Carousel = ({
       if (perPage > 1) {
         onChange(undefined);
       } else {
-        const keys = Object.keys(latestItems.current);
+        const keys = Object.keys(latestItemsRef.current);
         const index = Math.round(current.scrollLeft / (width + gap));
         onChange(keys[Math.max(0, Math.min(index, keys.length - 1))]);
       }

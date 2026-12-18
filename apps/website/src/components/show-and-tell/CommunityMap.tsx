@@ -7,16 +7,17 @@ import mapStyle from "@/data/map-style";
 
 import { trpc } from "@/utils/trpc";
 
+import Button from "@/components/content/Button";
+import Modal from "@/components/content/Modal";
 import Section from "@/components/content/Section";
 import { MessageBox } from "@/components/shared/MessageBox";
-import { ModalDialog } from "@/components/shared/ModalDialog";
 import { ShowAndTellEntry } from "@/components/show-and-tell/ShowAndTellEntry";
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { getDefaultMarker } from "@/utils/geolocation";
 
-setWorkerUrl("/maplibre-gl/maplibre-gl-worker.mjs");
+setWorkerUrl("/_deps/maplibre-gl/maplibre-gl-worker.mjs");
 
 const MAX_ZOOM = 8;
 const TOOLTIP_MIN_ZOOM = 3;
@@ -186,12 +187,11 @@ export function CommunityMap({
         }
       />
 
-      <ModalDialog
+      <Modal
         title=""
-        panelClassName="max-w-fit"
-        closeLabel="Return to Community Map"
-        isOpen={!!selectedMarkerId}
-        closeModal={() => setSelectedMarkerId(null)}
+        className="max-w-fit"
+        open={!!selectedMarkerId}
+        onClose={() => setSelectedMarkerId(null)}
       >
         <Section className="min-h-[40vh] min-w-[70vw] rounded-xl py-4">
           {entryQuery.error && (
@@ -210,7 +210,16 @@ export function CommunityMap({
             />
           )}
         </Section>
-      </ModalDialog>
+
+        <Button
+          as="button"
+          type="button"
+          onClick={() => setSelectedMarkerId(null)}
+          className="mt-4"
+        >
+          Return to Community Map
+        </Button>
+      </Modal>
     </>
   );
 }

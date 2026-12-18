@@ -71,10 +71,10 @@ const config: NextConfig = {
         protocol: "https",
         hostname: "i.imgur.com",
       },
-      // Candid (GuideStar)
+      // Candid
       {
         protocol: "https",
-        hostname: "widgets.guidestar.org",
+        hostname: "widgets.candid.org",
       },
       // Original Website
       {
@@ -410,6 +410,16 @@ const config: NextConfig = {
       permanent: true,
     },
     {
+      source: "/amazon",
+      destination: "https://www.amazon.com/hz/wishlist/ls/ZM472JRT5QXG",
+      permanent: false,
+    },
+    {
+      source: "/po-box",
+      destination: "/wishlist#po-box",
+      permanent: true,
+    },
+    {
       source: "/plushies",
       destination: "https://youtooz.com/collections/alveus",
       permanent: true,
@@ -427,11 +437,6 @@ const config: NextConfig = {
     {
       source: "/census/:path*",
       destination: "https://census.alveussanctuary.org/:path*",
-      permanent: true,
-    },
-    {
-      source: "/wishlist",
-      destination: "https://www.amazon.com/hz/wishlist/ls/ZM472JRT5QXG",
       permanent: true,
     },
     {
@@ -458,17 +463,17 @@ const config: NextConfig = {
     },
     {
       source: "/twitch-charity",
-      destination: "https://www.twitch.tv/charity/alveussanctuary",
+      destination: "https://www.twitch.tv/charity/alveus",
       permanent: true,
     },
     {
       source: "/donate/twitch-charity",
-      destination: "https://www.twitch.tv/charity/alveussanctuary",
+      destination: "https://www.twitch.tv/charity/alveus",
       permanent: true,
     },
     {
       source: "/donate/twitch",
-      destination: "https://www.twitch.tv/charity/alveussanctuary",
+      destination: "https://www.twitch.tv/charity/alveus",
       permanent: true,
     },
     {
@@ -531,28 +536,28 @@ const config: NextConfig = {
     },
     {
       source: "/live",
-      destination: "https://twitch.tv/alveussanctuary",
+      destination: "https://twitch.tv/alveus",
       permanent: true,
     },
     {
       source: "/live/twitch",
-      destination: "https://twitch.tv/alveussanctuary",
+      destination: "https://twitch.tv/alveus",
       permanent: true,
     },
     {
       source: "/live/twitch/chat",
-      destination: "https://www.twitch.tv/popout/alveussanctuary/chat",
+      destination: "https://www.twitch.tv/popout/alveus/chat",
       permanent: true,
     },
     {
       source: "/live/youtube",
-      destination: "https://www.youtube.com/AlveusSanctuary/live",
+      destination: "https://www.youtube.com/@Alveus/live",
       permanent: true,
     },
     // Handled by app/live/youtube/chat/route.ts as the link changes with each stream
     // {
     //   source: "/live/youtube",
-    //   destination: "https://www.youtube.com/AlveusSanctuary/live/chat",
+    //   destination: "https://www.youtube.com/@Alveus/live/chat",
     //   permanent: true,
     // },
     {
@@ -568,18 +573,28 @@ const config: NextConfig = {
         permanent: true,
       })),
   ],
-  headers: async () => [
-    {
-      source: "/:path*",
+  headers: async () =>
+    [
+      {
+        source: "/:path((?!stream(?:/|$)).*)",
+        allowFraming: false,
+      },
+      {
+        // Stream pages are embedded as players and overlays in other applications.
+        source: "/stream/:path*",
+        allowFraming: true,
+      },
+    ].map(({ source, allowFraming }) => ({
+      source,
       headers: [
-        {
-          key: "X-Frame-Options",
-          value: "GOFORIT",
-        },
+        ...(allowFraming
+          ? []
+          : [{ key: "X-Frame-Options", value: "SAMEORIGIN" }]),
         {
           key: "Content-Security-Policy",
           value:
             [
+              !allowFraming && "frame-ancestors 'self';",
               "frame-src 'self'",
               // Allow vercel preview helper (if not in production):
               process.env.VERCEL_ENV &&
@@ -613,8 +628,7 @@ const config: NextConfig = {
               .join(" ") + ";",
         },
       ],
-    },
-  ],
+    })),
   webpack: (config, options) => {
     // Add a custom loader for videos
     config.module.rules.push({
@@ -668,7 +682,7 @@ const config: NextConfig = {
   devIndicators: {
     position: "bottom-right",
   },
-  transpilePackages: ["@alveusgg/donations-core"],
+  transpilePackages: ["@alveusgg/donations-core", "@alveusgg/neon-crm-api"],
 };
 
 export default withSuperjson()(config);

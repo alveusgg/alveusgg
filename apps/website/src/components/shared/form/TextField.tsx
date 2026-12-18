@@ -25,6 +25,7 @@ export type TextFieldProps = AriaTextFieldOptions<"input"> & {
 
 export function TextField(props: TextFieldProps) {
   const ref = useRef<HTMLInputElement>(null);
+  const { onChange } = props;
   const [showResetButton, setShowResetButton] = useState(
     () => props.showResetButton && Boolean(props.value || props.defaultValue),
   );
@@ -61,10 +62,10 @@ export function TextField(props: TextFieldProps) {
   const reset = useCallback(() => {
     if (ref.current) {
       ref.current.value = "";
-      customizedProps.onChange("");
+      onChange?.("");
       setShowResetButton(false);
     }
-  }, [customizedProps]);
+  }, [onChange]);
 
   const { labelProps, inputProps } = useTextField(customizedProps, ref);
 

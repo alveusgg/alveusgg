@@ -10,9 +10,7 @@ const namesSchema = z
   .transform(transformCommaSeparatedStringToArray)
   .transform((names) => names.map((name) => name.toLowerCase()));
 
-const urlWithTrailingSlashSchema = z
-  .url()
-  .refine((url) => url.match(/https?:\/\/.*\//));
+const idsSchema = z.string().transform(transformCommaSeparatedStringToArray);
 
 export const env = createEnv({
   server: {
@@ -35,28 +33,24 @@ export const env = createEnv({
       .refine((level) => level !== undefined),
 
     // Users
-    MODERATOR_USER_NAMES: namesSchema.default(
-      [
-        // Channels
-        "alveussantuary",
-        "AlveusGG",
-        // Staff
-        "Maya",
-        "SpaceVoyage",
-        "geologyrocks01",
-        "theconnorobrien",
-        "kayla_alveus",
-        // Admins
-        "pjeweb",
-        "MattIPv4",
-      ].map((name) => name.toLowerCase()),
-    ),
+    // Matched by Twitch user ID, which never changes for an account
+    MODERATOR_USER_IDS: idsSchema.default([
+      "636587384", // Alveus Sanctuary
+      "858050963", // AlveusGG
+      "1615364593", // ARRI
+      // Staff
+      "235835559", // Maya
+      "171828515", // SpaceVoyage
+      "551538396", // theconnorobrien
+      "814245444", // kayla_alveus
+      // Admins
+      "60734874", // pjeweb
+      "70822177", // MattIPv4
+    ]),
 
     // Website API
-    API_BASE_URL: urlWithTrailingSlashSchema.default(
-      "http://localhost:3000/api/",
-    ),
-    API_SECRET: z.string(),
+    SITE_URL: z.url().default("http://localhost:3000"),
+    SHARED_KEY: z.string(),
 
     // Database
     DATABASE_URL: z.url(),

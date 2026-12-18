@@ -31,12 +31,12 @@ const Lightbox = ({ open, onClose, items, className }: LightboxProps) => {
 
   // Track which item is currently scrolled into view
   const [activeKey, setActiveKey] = useState<string>();
-  const itemRefs = useRef<Record<string, HTMLDivElement>>({});
+  const itemElementsRef = useRef<Record<string, HTMLDivElement>>({});
 
   // When items render in the carousel, scroll to the item that was opened
   const itemsRef = useCallback(
     (refs: Record<string, HTMLDivElement>) => {
-      itemRefs.current = refs;
+      itemElementsRef.current = refs;
 
       if (!scrollTo) return;
 
@@ -50,13 +50,13 @@ const Lightbox = ({ open, onClose, items, className }: LightboxProps) => {
   );
 
   // Pause video iframes in the item that just scrolled out of view
-  const previousActiveKey = useRef<string | undefined>(undefined);
+  const previousActiveKeyRef = useRef<string | undefined>(undefined);
   useEffect(() => {
-    const keyToPause = previousActiveKey.current;
-    previousActiveKey.current = activeKey;
+    const keyToPause = previousActiveKeyRef.current;
+    previousActiveKeyRef.current = activeKey;
     if (!keyToPause || keyToPause === activeKey) return;
 
-    const item = itemRefs.current[keyToPause];
+    const item = itemElementsRef.current[keyToPause];
     if (!item) return;
 
     item.querySelectorAll("iframe").forEach((iframe) => {
@@ -82,39 +82,39 @@ const Lightbox = ({ open, onClose, items, className }: LightboxProps) => {
   // Allow clicks that go through to the backdrop to close the lightbox
   // Except when the click is part of a drag operation
   const backdropRef = useRef<HTMLDivElement>(null);
-  const isDragging = useRef(false);
-  const dragStartPos = useRef<{ x: number; y: number } | null>(null);
+  const isDraggingRef = useRef(false);
+  const dragStartPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const onMouseDown = useCallback((e: MouseEvent) => {
-    dragStartPos.current = { x: e.clientX, y: e.clientY };
-    isDragging.current = false;
+    dragStartPosRef.current = { x: e.clientX, y: e.clientY };
+    isDraggingRef.current = false;
   }, []);
 
   const onMouseMove = useCallback((e: MouseEvent) => {
-    if (!dragStartPos.current) return;
+    if (!dragStartPosRef.current) return;
 
-    const deltaX = Math.abs(e.clientX - dragStartPos.current.x);
-    const deltaY = Math.abs(e.clientY - dragStartPos.current.y);
+    const deltaX = Math.abs(e.clientX - dragStartPosRef.current.x);
+    const deltaY = Math.abs(e.clientY - dragStartPosRef.current.y);
 
     // Consider it a drag if the mouse has moved more than 5 pixels in any direction
     if (deltaX > 5 || deltaY > 5) {
-      isDragging.current = true;
+      isDraggingRef.current = true;
     }
   }, []);
 
   const onMouseUp = useCallback(() => {
-    dragStartPos.current = null;
+    dragStartPosRef.current = null;
 
-    // Reset isDragging after a short delay to allow click event to fire
+    // Reset isDraggingRef after a short delay to allow click event to fire
     setTimeout(() => {
-      isDragging.current = false;
+      isDraggingRef.current = false;
     }, 0);
   }, []);
 
   const onClick = useCallback(
     (e: MouseEvent) => {
       // Don't close if this click was part of a drag operation
-      if (isDragging.current) return;
+      if (isDraggingRef.current) return;
 
       const elm = visibleUnderCursor(e.nativeEvent);
       if (elm && backdropRef.current && elm === backdropRef.current) {

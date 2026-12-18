@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { createClient, toRequestInit } from "./client";
 import {
   getInfoPosition,
-  setPtzLoad,
-  setPtzMove,
-  setPtzRptz,
-} from "./generated";
-import { createClient, createConfig } from "./generated/client";
+  postPtzLoad,
+  postPtzMove,
+  postPtzRptz,
+} from "./index";
 
 const baseUrl = "https://cams.test/direct";
 const headers = { "x-camera-name": "garden" };
@@ -28,20 +28,19 @@ const position = {
   },
 };
 
-// A client whose fetch records each request and answers with `respond`.
+// A client whose transport records each request and answers with `respond`.
 const setup = (respond: () => Response) => {
   const requests: Request[] = [];
-  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    requests.push(new Request(input, init));
-    return respond();
+  const client = createClient({
+    baseURL: baseUrl,
+    headers: { Authorization: "Bearer test-token" },
+    transport: async (resolved) => {
+      const request = new Request(resolved.url, toRequestInit(resolved));
+      requests.push(request.clone());
+      const response = respond();
+      return { webResponse: response, request, response };
+    },
   });
-  const client = createClient(
-    createConfig({
-      baseUrl,
-      fetch,
-      headers: { Authorization: "Bearer test-token" },
-    }),
-  );
   return { client, requests };
 };
 
@@ -67,7 +66,7 @@ describe("generated SDK", () => {
       () => new Response("OK", { headers: { "Content-Type": "text/plain" } }),
     );
 
-    const result = await setPtzMove({
+    const result = await postPtzMove({
       client,
       headers,
       body: { direction: "up" },
@@ -89,13 +88,13 @@ describe("generated SDK", () => {
     const { client } = setup(() => new Response("OK"));
 
     // Only checked by `tsc`; the calls themselves are never awaited.
-    // @ts-expect-error `body` is required for setPtzMove.
-    void setPtzMove({ client, headers }).catch(() => {});
+    // @ts-expect-error `body` is required for postPtzMove.
+    void postPtzMove({ client, headers }).catch(() => {});
     // All of these fields are optional, but the control API requires one.
-    // @ts-expect-error `body` is required for setPtzLoad.
-    void setPtzLoad({ client, headers }).catch(() => {});
-    // @ts-expect-error `body` is required for setPtzRptz.
-    void setPtzRptz({ client, headers }).catch(() => {});
+    // @ts-expect-error `body` is required for postPtzLoad.
+    void postPtzLoad({ client, headers }).catch(() => {});
+    // @ts-expect-error `body` is required for postPtzRptz.
+    void postPtzRptz({ client, headers }).catch(() => {});
   });
 
   it("rejects a response that does not match the schema", async () => {

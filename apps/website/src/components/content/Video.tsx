@@ -38,13 +38,13 @@ const Video = ({
   onEnded,
 }: VideoProps) => {
   const [seen, setSeen] = useState(false);
-  const observer = useRef<IntersectionObserver>(null);
+  const observerRef = useRef<IntersectionObserver>(null);
   const ref = useCallback(
     (node: HTMLVideoElement) => {
       if (!node) {
-        if (observer.current) {
-          observer.current.disconnect();
-          observer.current = null;
+        if (observerRef.current) {
+          observerRef.current.disconnect();
+          observerRef.current = null;
         }
         return;
       }
@@ -64,7 +64,7 @@ const Video = ({
         { threshold },
       );
       obs.observe(node);
-      observer.current = obs;
+      observerRef.current = obs;
     },
     [seen, threshold],
   );

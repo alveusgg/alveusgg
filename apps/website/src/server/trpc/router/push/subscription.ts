@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { publicProcedure, router } from "@/server/trpc/trpc";
@@ -31,7 +32,7 @@ export const pushSubscriptionRouter = router({
           userId: true,
         },
         where: {
-          userId: ctx.session?.user?.id,
+          userId: (await ctx.getSession())?.user?.id,
           endpoint: input.endpoint,
           deletedAt: null,
         },
@@ -41,6 +42,7 @@ export const pushSubscriptionRouter = router({
   register: publicProcedure
     .input(baseRegistrationSchema)
     .mutation(async ({ ctx, input }) => {
+      const userId = (await ctx.getSession())?.user?.id;
       const subscription = await ctx.prisma.pushSubscription.findFirst({
         where: { endpoint: input.endpoint },
         select: { id: true },
@@ -50,7 +52,7 @@ export const pushSubscriptionRouter = router({
         await ctx.prisma.pushSubscription.update({
           where: { endpoint: input.endpoint },
           data: {
-            userId: ctx.session?.user?.id,
+            userId,
             p256dh: input.p256dh,
             auth: input.auth,
             deletedAt: null,
@@ -60,7 +62,7 @@ export const pushSubscriptionRouter = router({
         await ctx.prisma.pushSubscription.create({
           data: {
             endpoint: input.endpoint,
-            userId: ctx.session?.user?.id,
+            userId,
             p256dh: input.p256dh,
             auth: input.auth,
             tags: {
@@ -85,7 +87,10 @@ export const pushSubscriptionRouter = router({
       });
 
       if (!subscription) {
-        throw Error("Subscription does not exist!");
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Subscription does not exist!",
+        });
       }
 
       await ctx.prisma.pushSubscriptionTag.deleteMany({

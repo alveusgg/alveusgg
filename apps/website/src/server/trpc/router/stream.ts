@@ -24,6 +24,7 @@ import { getViewUrlForFileStorageObjectKey } from "@/server/utils/file-storage";
 import { permissions } from "@/data/permissions";
 import { channels } from "@/data/twitch";
 
+import { getAnalyticsHeaders } from "@/utils/analytics-headers";
 import invariant from "@/utils/invariant";
 import { createJWT, signJWT } from "@/utils/jwt";
 
@@ -41,8 +42,8 @@ export const streamRouter = router({
 
   getSubscriptions: publicProcedure.query(async () => {
     // Get auth for the Twitch account
-    const twitchChannel = await prisma.twitchChannel.findFirst({
-      where: { username: channels.alveus.username },
+    const twitchChannel = await prisma.twitchChannel.findUnique({
+      where: { channelId: channels.alveus.id },
       select: {
         broadcasterAccount: {
           select: {
@@ -112,7 +113,7 @@ export const streamRouter = router({
         track(
           "Command run",
           { command, args: args?.join(" ") ?? null },
-          { headers: ctx.req.headers },
+          { headers: getAnalyticsHeaders(ctx.req.headers) },
         ),
       );
     }),

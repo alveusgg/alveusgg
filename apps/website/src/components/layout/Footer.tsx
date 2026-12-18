@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { classes } from "@/utils/classes";
 
@@ -7,6 +8,7 @@ import useCrawler from "@/hooks/crawler";
 import usePrefersReducedMotion from "@/hooks/motion";
 
 import Heading from "@/components/content/Heading";
+import { MayaQuote } from "@/components/content/Maya";
 import Section from "@/components/content/Section";
 import Video from "@/components/content/Video";
 import { NotificationsButton } from "@/components/notifications/NotificationsButton";
@@ -21,8 +23,6 @@ import charityNavigatorImage from "@/assets/charity-navigator-badge.svg";
 import logoImage from "@/assets/logo.png";
 import reelVideo from "@/assets/socials/georgie-reel-clip.mp4?quality=low";
 import pic from "@/assets/socials/twitter-pic-winnie.jpg";
-
-import { MayaSignature } from "../content/Maya";
 
 const buttonClasses =
   "block rounded-xl border border-alveus-tan p-2 text-alveus-tan transition-colors hover:bg-alveus-tan hover:text-alveus-green";
@@ -63,6 +63,8 @@ const Footer = () => {
   // If this is a known crawler, we'll not load the video
   // This is an attempt to stop Google reporting unindexable video pages
   const crawler = useCrawler();
+
+  const [currentYear] = useState(() => new Date().getFullYear());
 
   return (
     <Section dark className="z-0 py-0" as="footer">
@@ -228,23 +230,7 @@ const Footer = () => {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <p className="font-serif text-2xl text-alveus-green-100">
-              <span>&ldquo;</span>I love the natural world with my whole heart
-              and entire being.
-              <br className="hidden sm:block" /> All I want is to inspire that
-              same love in others.
-              <span>&rdquo;</span>
-            </p>
-
-            <div className="flex items-start gap-2">
-              <MayaSignature className="h-8 text-alveus-green-200" />
-              <p className="sr-only">Maya Higa</p>
-              <p className="text-xs/loose tracking-widest text-alveus-green-200 uppercase">
-                Founder, Alveus Sanctuary
-              </p>
-            </div>
-          </div>
+          <MayaQuote />
 
           <div className="flex flex-col justify-between gap-4 xl:flex-row">
             <div>
@@ -263,14 +249,14 @@ const Footer = () => {
             <div className="flex shrink-0 items-center gap-4">
               <Link
                 title="Candid."
-                href="https://www.guidestar.org/profile/shared/520ab07a-b688-42a0-b9ec-417861b54b13"
+                href="https://app.candid.org/profile/10965548/alveus-sanctuary-inc/?pkId=b8a5a2ff-8deb-49b2-bff0-854969faeeeb&isActive=true"
                 rel="noreferrer"
                 target="_blank"
                 className="group border-l border-l-alveus-green-300 pl-4"
               >
                 <Image
                   className="size-20 transition-transform group-hover:scale-105"
-                  src="https://widgets.guidestar.org/prod/v1/pdp/transparency-seal/10965548/svg"
+                  src="https://widgets.candid.org/TransparencySeal/10965548/svg"
                   width={100}
                   height={100}
                   alt="Platinum Transparency Seal by Candid"
@@ -328,8 +314,8 @@ const Footer = () => {
               </span>
 
               <span>
-                Copyright &copy; {new Date().getFullYear()} Alveus Sanctuary.
-                All rights reserved.
+                Copyright &copy; {currentYear} Alveus Sanctuary. All rights
+                reserved.
               </span>
             </p>
           </div>

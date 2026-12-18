@@ -1,6 +1,7 @@
 /**
  * This file is included in `/next.config.js` which ensures the app isn't built with invalid env vars.
  */
+import { parseWishlistCampaignCategories } from "@alveusgg/neon-crm-api/wishlist-campaigns";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
@@ -35,10 +36,37 @@ const listOfSchema = (schema) =>
     return items;
   });
 
+/**
+ * Comma-separated list of `<label>:<base64 32-byte key>` entries with unique labels, parsed in order.
+ *
+ * @param {string} name What the label is called in error messages, e.g. `key id`
+ */
+const labeledKeysSchema = (name) =>
+  z
+    .string()
+    .regex(
+      /^[a-z0-9]{1,16}:[A-Za-z0-9+/]{43}=(,[a-z0-9]{1,16}:[A-Za-z0-9+/]{43}=)*$/,
+      `Must be a comma-separated list of <${name}>:<base64 32-byte key>`,
+    )
+    .transform((val) =>
+      val.split(",").map((entry) => {
+        const [label = "", key = ""] = entry.split(":");
+        return { label, key };
+      }),
+    )
+    .refine(
+      (keys) => new Set(keys.map(({ label }) => label)).size === keys.length,
+      `Each ${name} must be unique`,
+    );
+
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
     DATA_ENCRYPTION_PASSPHRASE: z.string().length(32),
+    DATA_ENCRYPTION_KEYS: labeledKeysSchema("key id"),
+    DATA_BLIND_INDEX_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9+/]{43}=$/, "Must be a base64 32-byte key"),
     NODE_ENV: z
       .literal(["development", "test", "production"])
       .default("production"),
@@ -59,6 +87,8 @@ export const env = createEnv({
     OAUTH_KID: z.string().optional(),
     OAUTH_CLIENTS_JSON: z.string().optional(),
     TWITCH_EXCLUDED_CLIPS: listOfSchema(z.string()).optional(),
+    // The Twitch account that posts chat alerts, AlveusGG if unset
+    TWITCH_ALERTS_USER_ID: z.string().optional(),
     ACTION_API_SECRET: z.string(),
     CRON_SECRET: z.string().optional(),
     WEATHER_API_KEY: z.string().optional(),
@@ -111,15 +141,39 @@ export const env = createEnv({
     CF_STREAM_KEY_JWK: z.string().optional(),
     CF_STREAM_LOLA_VIDEO_ID: z.string().optional(),
     CF_STREAM_HOST: z.string().optional(),
-    TRPC_API_SHARED_KEY: listOfSchema(z.string()).default([]),
+    TRPC_API_SHARED_KEY: labeledKeysSchema("label").default([]),
+    DONATIONS_MANAGER_API_KEY_LABEL: z.string().min(1).optional(),
     PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL: z.url().optional(),
     SENTRY_DSN: z.url().optional(),
     NEON_CRM_ORG_ID: z
       .string()
       .regex(/^[a-z0-9-]+$/i)
       .default("alveussanctuary"),
+    NEON_CRM_BASE_URL: z
+      .httpUrl()
+      .refine((url) => url.endsWith("/"))
+      .default("https://api.neoncrm.com/v2/"),
+    NEON_CRM_API_KEY: z.string().optional(),
     NEON_OAUTH_CLIENT_ID: z.string().optional(),
     NEON_OAUTH_CLIENT_SECRET: z.string().optional(),
+    PAYPAL_ENV: z.literal(["sandbox", "live"]).default("sandbox"),
+    PAYPAL_CLIENT_ID: z.string().optional(),
+    PAYPAL_CLIENT_SECRET: z.string().optional(),
+    PAYPAL_WEBHOOK_ID: z.string().optional(),
+    DISCORD_WISHLIST_WEBHOOK_URL: z.url().optional(),
+    WISHLIST_ADDITIONAL_CAMPAIGN_CATEGORIES: z
+      .string()
+      .optional()
+      .superRefine((val, ctx) => {
+        try {
+          parseWishlistCampaignCategories(val);
+        } catch (err) {
+          ctx.addIssue({
+            code: "custom",
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }),
   },
   client: {
     NEXT_PUBLIC_NODE_ENV: z
@@ -171,6 +225,8 @@ export const env = createEnv({
     // Server:
     DATABASE_URL: process.env.DATABASE_URL,
     DATA_ENCRYPTION_PASSPHRASE: process.env.DATA_ENCRYPTION_PASSPHRASE,
+    DATA_ENCRYPTION_KEYS: process.env.DATA_ENCRYPTION_KEYS,
+    DATA_BLIND_INDEX_KEY: process.env.DATA_BLIND_INDEX_KEY,
     NODE_ENV: process.env.NODE_ENV || "production",
     NEXTAUTH_SECRET:
       process.env.NODE_ENV === "production"
@@ -183,6 +239,7 @@ export const env = createEnv({
     OAUTH_KID: process.env.OAUTH_KID,
     OAUTH_CLIENTS_JSON: process.env.OAUTH_CLIENTS_JSON,
     TWITCH_EXCLUDED_CLIPS: process.env.TWITCH_EXCLUDED_CLIPS,
+    TWITCH_ALERTS_USER_ID: process.env.TWITCH_ALERTS_USER_ID,
     ACTION_API_SECRET: process.env.ACTION_API_SECRET,
     CRON_SECRET: process.env.CRON_SECRET,
     WEATHER_API_KEY: process.env.WEATHER_API_KEY,
@@ -226,13 +283,25 @@ export const env = createEnv({
     CF_STREAM_KEY_JWK: process.env.CF_STREAM_KEY_JWK,
     CF_STREAM_LOLA_VIDEO_ID: process.env.CF_STREAM_LOLA_VIDEO_ID,
     CF_STREAM_HOST: process.env.CF_STREAM_HOST,
-    TRPC_API_SHARED_KEY: process.env.TRPC_API_SHARED_KEY,
+    TRPC_API_SHARED_KEY: process.env.TRPC_API_SHARED_KEY || undefined,
+    DONATIONS_MANAGER_API_KEY_LABEL:
+      process.env.DONATIONS_MANAGER_API_KEY_LABEL || undefined,
     PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL:
       process.env.PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL,
     SENTRY_DSN: process.env.SENTRY_DSN,
     NEON_CRM_ORG_ID: process.env.NEON_CRM_ORG_ID || undefined,
+    NEON_CRM_BASE_URL: process.env.NEON_CRM_BASE_URL || undefined,
+    NEON_CRM_API_KEY: process.env.NEON_CRM_API_KEY || undefined,
     NEON_OAUTH_CLIENT_ID: process.env.NEON_OAUTH_CLIENT_ID,
     NEON_OAUTH_CLIENT_SECRET: process.env.NEON_OAUTH_CLIENT_SECRET,
+    PAYPAL_ENV: process.env.PAYPAL_ENV || undefined,
+    PAYPAL_CLIENT_ID: process.env.PAYPAL_CLIENT_ID || undefined,
+    PAYPAL_CLIENT_SECRET: process.env.PAYPAL_CLIENT_SECRET || undefined,
+    PAYPAL_WEBHOOK_ID: process.env.PAYPAL_WEBHOOK_ID || undefined,
+    DISCORD_WISHLIST_WEBHOOK_URL:
+      process.env.DISCORD_WISHLIST_WEBHOOK_URL || undefined,
+    WISHLIST_ADDITIONAL_CAMPAIGN_CATEGORIES:
+      process.env.WISHLIST_ADDITIONAL_CAMPAIGN_CATEGORIES || undefined,
 
     // Client:
     NEXT_PUBLIC_NODE_ENV: process.env.NODE_ENV,

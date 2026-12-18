@@ -111,7 +111,14 @@ export async function refreshAccessToken(
     );
   });
   if (res.error) {
-    throw new ExpiredAccessTokenError();
+    // Keep why it failed, like a revoked refresh token, for the logs
+    const reason =
+      res.error instanceof Error
+        ? res.error.message
+        : `${res.error.statusCode} ${typeof res.error.data === "string" ? res.error.data : ""}`;
+    throw new ExpiredAccessTokenError(
+      `Failed to refresh ${service} access token: ${reason.trim()}`,
+    );
   }
 
   // Store the updated token in the database
