@@ -1009,32 +1009,45 @@ describe("funded item messages", () => {
 
 describe("ordered products", () => {
   test("marks a product ordered and clears it again", async () => {
+    const updatedAt = new Date("2026-01-02T03:04:05Z");
+    mockPrisma.wishlistItem.findUnique.mockResolvedValue({ updatedAt });
     mockPrisma.wishlistItem.updateMany.mockResolvedValue({ count: 1 });
 
     const on = await adminCaller.setOrdered({ id: "item-1", ordered: true });
     expect(on.orderedAt).toBeInstanceOf(Date);
     expect(mockPrisma.wishlistItem.updateMany).toHaveBeenLastCalledWith({
       where: { id: "item-1", itemType: "PRODUCT" },
-      data: { orderedAt: expect.any(Date) },
+      data: { orderedAt: expect.any(Date), updatedAt },
     });
 
     const off = await adminCaller.setOrdered({ id: "item-1", ordered: false });
     expect(off.orderedAt).toBeNull();
     expect(mockPrisma.wishlistItem.updateMany).toHaveBeenLastCalledWith({
       where: { id: "item-1", itemType: "PRODUCT" },
-      data: { orderedAt: null },
+      data: { orderedAt: null, updatedAt },
     });
   });
 
   test("refuses goals and missing items", async () => {
+    mockPrisma.wishlistItem.findUnique.mockResolvedValue({
+      updatedAt: new Date(),
+    });
     mockPrisma.wishlistItem.updateMany.mockResolvedValue({ count: 0 });
 
     await expect(
       adminCaller.setOrdered({ id: "goal-1", ordered: true }),
     ).rejects.toThrow("Only products can be marked as ordered");
+
+    mockPrisma.wishlistItem.findUnique.mockResolvedValue(null);
+    mockPrisma.wishlistItem.updateMany.mockClear();
+
+    await expect(
+      adminCaller.setOrdered({ id: "missing", ordered: true }),
+    ).rejects.toThrow("Only products can be marked as ordered");
+    expect(mockPrisma.wishlistItem.updateMany).not.toHaveBeenCalled();
   });
 
-  test("lists funded products not yet ordered first", async () => {
+  test("lists funded products by last update without moving ordered ones", async () => {
     mockPrisma.wishlistItem.findMany.mockResolvedValue([]);
 
     await adminCaller.adminGetFullyFundedProducts();
@@ -1042,10 +1055,7 @@ describe("ordered products", () => {
     expect(mockPrisma.wishlistItem.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { itemType: "PRODUCT", status: "FULFILLED" },
-        orderBy: [
-          { orderedAt: { sort: "asc", nulls: "first" } },
-          { updatedAt: "desc" },
-        ],
+        orderBy: { updatedAt: "desc" },
       }),
     );
   });

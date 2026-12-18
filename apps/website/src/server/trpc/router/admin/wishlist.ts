@@ -222,10 +222,7 @@ export const adminWishlistRouter = router({
     const items = await prisma.wishlistItem.findMany({
       where: { itemType: "PRODUCT", status: "FULFILLED" },
       include: { category: true },
-      orderBy: [
-        { orderedAt: { sort: "asc", nulls: "first" } },
-        { updatedAt: "desc" },
-      ],
+      orderBy: { updatedAt: "desc" },
     });
 
     const amazonItems = items.filter((i) => i.url?.includes("amazon."));
@@ -598,10 +595,16 @@ export const adminWishlistRouter = router({
     .input(z.object({ id: z.string(), ordered: z.boolean() }))
     .mutation(async ({ input }) => {
       const orderedAt = input.ordered ? new Date() : null;
-      const { count } = await prisma.wishlistItem.updateMany({
-        where: { id: input.id, itemType: "PRODUCT" },
-        data: { orderedAt },
+      const item = await prisma.wishlistItem.findUnique({
+        where: { id: input.id },
+        select: { updatedAt: true },
       });
+      const { count } = item
+        ? await prisma.wishlistItem.updateMany({
+            where: { id: input.id, itemType: "PRODUCT" },
+            data: { orderedAt, updatedAt: item.updatedAt },
+          })
+        : { count: 0 };
       if (count === 0) {
         throw new TRPCError({
           code: "NOT_FOUND",
