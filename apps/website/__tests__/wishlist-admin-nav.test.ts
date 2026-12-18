@@ -7,12 +7,11 @@ import { getAdminSSP } from "@/server/utils/admin";
 
 import { permissions } from "@/data/permissions";
 
-import { AdminPageLayout } from "@/components/admin/AdminPageLayout";
 import {
-  WishlistAdminSubNav,
-  isWishlistAdminLinkActive,
-  wishlistAdminLinks,
-} from "@/components/admin/wishlist/WishlistAdminLayout";
+  type AdminMenuItem,
+  AdminPageLayout,
+  isAdminSubMenuItemActive,
+} from "@/components/admin/AdminPageLayout";
 
 const router = vi.hoisted(() => ({ pathname: "/admin/wishlist" }));
 
@@ -43,9 +42,19 @@ afterEach(() => {
   container.remove();
 });
 
-const renderAt = (pathname: string, element: Parameters<Root["render"]>[0]) => {
+const getMenuItems = async () => {
+  const props = await getAdminSSP({}, permissions.manageWishlist);
+  if (!props) throw new Error("Expected admin props");
+  return props.menuItems;
+};
+
+const renderAt = (pathname: string, menuItems: AdminMenuItem[]) => {
   router.pathname = pathname;
-  act(() => root.render(element));
+  act(() =>
+    root.render(
+      createElement(AdminPageLayout, { title: "Wishlist", menuItems }),
+    ),
+  );
 };
 
 const subNavLinks = () =>
@@ -61,16 +70,29 @@ const currentLabels = () =>
     .map((link) => link.textContent);
 
 describe("left admin menu", () => {
-  test("has a single Wishlist entry", async () => {
-    const props = await getAdminSSP({}, permissions.manageWishlist);
-    if (!props) throw new Error("Expected admin props");
-
-    const wishlistItems = props.menuItems.filter((item) =>
+  test("has a single Wishlist entry with the wishlist pages as children", async () => {
+    const wishlistItems = (await getMenuItems()).filter((item) =>
       item.href.startsWith("/admin/wishlist"),
     );
     expect(wishlistItems).toEqual([
-      { label: "Wishlist", href: "/admin/wishlist" },
+      {
+        label: "Wishlist",
+        href: "/admin/wishlist",
+        children: [
+          { label: "Items", href: "/admin/wishlist", exact: true },
+          { label: "Donations", href: "/admin/wishlist/donations" },
+          { label: "Fulfillment", href: "/admin/wishlist/fulfillment" },
+          { label: "Categories", href: "/admin/wishlist/categories" },
+        ],
+      },
     ]);
+  });
+
+  test("only adds children to entries that have them", async () => {
+    const withChildren = (await getMenuItems()).filter(
+      (item) => "children" in item,
+    );
+    expect(withChildren.map((item) => item.label)).toEqual(["Wishlist"]);
   });
 
   test.each([
@@ -78,19 +100,12 @@ describe("left admin menu", () => {
     "/admin/wishlist/donations",
     "/admin/wishlist/fulfillment",
     "/admin/wishlist/categories",
-  ])("keeps Wishlist active on %s", (pathname) => {
-    renderAt(
-      pathname,
-      createElement(AdminPageLayout, {
-        title: "Wishlist",
-        menuItems: [
-          { label: "Dashboard", href: "/admin/dashboard" },
-          { label: "Wishlist", href: "/admin/wishlist" },
-        ],
-      }),
-    );
+  ])("keeps Wishlist active on %s", async (pathname) => {
+    renderAt(pathname, await getMenuItems());
 
-    const links = Array.from(container.querySelectorAll("nav a"));
+    const links = Array.from(
+      container.querySelectorAll("nav:not([aria-label]) a"),
+    );
     const active = links.filter((link) =>
       link.className.includes("bg-black/20"),
     );
@@ -98,9 +113,9 @@ describe("left admin menu", () => {
   });
 });
 
-describe("wishlist admin sub-nav", () => {
-  test("links the four pages in order", () => {
-    renderAt("/admin/wishlist", createElement(WishlistAdminSubNav));
+describe("admin sub-nav", () => {
+  test("links the four wishlist pages in order", async () => {
+    renderAt("/admin/wishlist", await getMenuItems());
 
     expect(
       subNavLinks().map((link) => [
@@ -120,27 +135,37 @@ describe("wishlist admin sub-nav", () => {
     ["/admin/wishlist/donations", "Donations"],
     ["/admin/wishlist/fulfillment", "Fulfillment"],
     ["/admin/wishlist/categories", "Categories"],
-  ])("marks only the current page on %s", (pathname, label) => {
-    renderAt(pathname, createElement(WishlistAdminSubNav));
+  ])("marks only the current page on %s", async (pathname, label) => {
+    renderAt(pathname, await getMenuItems());
 
     expect(currentLabels()).toEqual([label]);
   });
 
-  test("matches Items exactly and the other pages by prefix", () => {
-    const [items, donations] = wishlistAdminLinks;
+  test("is not shown on pages outside an entry with children", async () => {
+    renderAt("/admin/dashboard", await getMenuItems());
 
-    expect(isWishlistAdminLinkActive("/admin/wishlist", items)).toBe(true);
-    expect(isWishlistAdminLinkActive("/admin/wishlist/donations", items)).toBe(
+    expect(container.querySelector('nav[aria-label$=" admin"]')).toBeNull();
+  });
+
+  test("matches exact children exactly and the others by prefix", () => {
+    const items = { label: "Items", href: "/admin/wishlist", exact: true };
+    const donations = {
+      label: "Donations",
+      href: "/admin/wishlist/donations",
+    };
+
+    expect(isAdminSubMenuItemActive("/admin/wishlist", items)).toBe(true);
+    expect(isAdminSubMenuItemActive("/admin/wishlist/donations", items)).toBe(
       false,
     );
     expect(
-      isWishlistAdminLinkActive("/admin/wishlist/donations", donations),
+      isAdminSubMenuItemActive("/admin/wishlist/donations", donations),
     ).toBe(true);
     expect(
-      isWishlistAdminLinkActive("/admin/wishlist/donations/123", donations),
+      isAdminSubMenuItemActive("/admin/wishlist/donations/123", donations),
     ).toBe(true);
     expect(
-      isWishlistAdminLinkActive("/admin/wishlist/donations-old", donations),
+      isAdminSubMenuItemActive("/admin/wishlist/donations-old", donations),
     ).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ import { getAdminSSP } from "@/server/utils/admin";
 
 import { permissions } from "@/data/permissions";
 
-import { WishlistAdminLayout } from "@/components/admin/wishlist/WishlistAdminLayout";
+import { AdminPageLayout } from "@/components/admin/AdminPageLayout";
 import { WishlistCategoriesAdmin } from "@/components/admin/wishlist/WishlistCategoriesAdmin";
 import Meta from "@/components/content/Meta";
 
@@ -33,9 +33,9 @@ const AdminWishlistCategoriesPage: NextPage<
   return (
     <>
       <Meta title="Wishlist Categories | Admin" />
-      <WishlistAdminLayout title="Wishlist Categories" menuItems={menuItems}>
+      <AdminPageLayout title="Wishlist Categories" menuItems={menuItems}>
         <WishlistCategoriesAdmin />
-      </WishlistAdminLayout>
+      </AdminPageLayout>
     </>
   );
 };
