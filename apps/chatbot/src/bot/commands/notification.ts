@@ -130,6 +130,14 @@ function sendPendingNotification(
       reply("poggSpin sent notification");
     })
     .catch((e) => {
+      // The website rejects notifications identical to one sent in the last five minutes
+      if (e instanceof ApiError && e.status === 409) {
+        reply(
+          "mayaHalt an identical notification was sent in the last five minutes",
+        );
+        return;
+      }
+
       const elapsed = Date.now() - startedAt;
       console.error(`Failed to send notification after ${elapsed}ms`, e);
       Sentry.captureException(e, {
