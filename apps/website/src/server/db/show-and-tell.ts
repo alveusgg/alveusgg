@@ -281,7 +281,7 @@ async function checkNewImageUploads(attachments: AttachmentInput[]) {
   if (uploads.length !== ids.length) {
     throw uploadError("Upload not found");
   }
-  if (uploads.some((upload) => upload.imageAttachment)) {
+  if (uploads.some((upload) => upload.imageAttachment || upload.uploadedAt)) {
     throw uploadError(uploadInUseMessage);
   }
 

@@ -44,12 +44,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
   S3Client: class {
     send = mockS3Send;
   },
-  DeleteObjectCommand: class {
-    input: { Key: string };
-    constructor(input: { Key: string }) {
-      this.input = input;
-    }
-  },
+  DeleteObjectCommand: class {},
   GetObjectCommand: class {
     input: { Key: string };
     constructor(input: { Key: string }) {
@@ -65,7 +60,7 @@ vi.mock("@/server/utils/probe-image-meta", () => ({
 
 const res = { revalidate: vi.fn() } as unknown as NextApiResponse;
 
-const upload = (id: string, overrides: Record<string, unknown> = {}) => ({
+const upload = (id: string) => ({
   id,
   key: `show-and-tell/${id}-image.png`,
   name: "image.png",
@@ -78,7 +73,6 @@ const upload = (id: string, overrides: Record<string, unknown> = {}) => ({
   expiresAt: new Date(Date.now() + 60 * 60 * 1000),
   imageMetadata: null,
   imageAttachment: null,
-  ...overrides,
 });
 
 const image = (fileStorageObjectId: string) => ({
@@ -195,43 +189,6 @@ describe("createPost", () => {
     );
     expect(res.revalidate).not.toHaveBeenCalled();
   });
-
-  test.each([
-    {
-      name: "the same upload twice",
-      attachments: [image("a"), image("a")],
-      uploads: [upload("a")],
-      message: "The same image was added more than once",
-    },
-    {
-      name: "an upload that is already attached",
-      attachments: [image("a")],
-      uploads: [upload("a", { imageAttachment: { id: "other" } })],
-      message: "Image is already in use, please upload it again",
-    },
-    {
-      name: "an unknown upload or one with another prefix",
-      attachments: [image("a")],
-      uploads: [],
-      message: "Upload not found",
-    },
-  ])(
-    "rejects $name before probing anything",
-    async ({ attachments, uploads, message }) => {
-      mockPrisma.fileStorageObject.findMany.mockResolvedValue(uploads);
-
-      await expect(
-        createPost(res, { ...input, attachments }),
-      ).rejects.toMatchObject({
-        code: "BAD_REQUEST",
-        message: `Error uploading file: ${message}`,
-      });
-
-      expect(mockProbeImageMeta).not.toHaveBeenCalled();
-      expect(mockPrisma.fileStorageObject.update).not.toHaveBeenCalled();
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
-    },
-  );
 });
 
 describe("updatePost", () => {

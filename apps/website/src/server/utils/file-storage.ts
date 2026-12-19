@@ -225,7 +225,7 @@ export function markImageFileStorageObjectUploaded({
 }: CheckedUploadedImage) {
   return [
     prisma.fileStorageObject.update({
-      where: { id: fileStorageObject.id },
+      where: { id: fileStorageObject.id, deletedAt: null },
       data: {
         uploadedAt: new Date(),
         expiresAt: null,
