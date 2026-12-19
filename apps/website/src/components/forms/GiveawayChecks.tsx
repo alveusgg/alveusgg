@@ -138,11 +138,11 @@ export const GiveawayChecks = () => (
 
     <GiveawayCheck
       name="ig"
-      label="Follow @alveussanctuary on Instagram"
-      url="https://www.instagram.com/alveussanctuary/"
+      label="Follow @alveus on Instagram"
+      url="https://www.instagram.com/alveus/"
     >
       <IconInstagram size={32} />
-      <span>Follow @alveussanctuary on Instagram</span>
+      <span>Follow @alveus on Instagram</span>
     </GiveawayCheck>
 
     <GiveawayCheck
