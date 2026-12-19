@@ -3,17 +3,8 @@ import { z } from "zod";
 
 import { prisma } from "@alveusgg/database";
 
-import { createTokenProtectedApiHandler } from "@/server/utils/api";
-import { callEndpoint } from "@/server/utils/queue";
+import { createQueueTask, enqueue } from "@/server/utils/queue";
 import { captureException } from "@/server/utils/sentry";
-
-import type { SendPushOptions } from "@/pages/api/notifications/send-push";
-
-export type CreatePushesOptions = z.infer<typeof createPushesSchema>;
-
-export const config = {
-  maxDuration: 60, // 60 Seconds is the maximum duration allowed in Hobby Plan
-};
 
 const createPushesSchema = z.object({
   notificationId: z.cuid(),
@@ -21,9 +12,9 @@ const createPushesSchema = z.object({
   subscriptionIds: z.array(z.cuid()),
 });
 
-export default createTokenProtectedApiHandler(
-  createPushesSchema,
-  async (options) => {
+export const batchedCreateNotificationPushesTask = createQueueTask({
+  schema: createPushesSchema,
+  action: async (options) => {
     try {
       const notification = await prisma.notification.findUnique({
         where: { id: options.notificationId },
@@ -37,10 +28,10 @@ export default createTokenProtectedApiHandler(
         return false;
       }
 
-      const calls: Array<Promise<Response>> = [];
+      const calls: Array<Promise<boolean>> = [];
       options.subscriptionIds.forEach((subscriptionId) => {
         calls.push(
-          callEndpoint<SendPushOptions>("/api/notifications/send-push", {
+          enqueue("sendPush", {
             message: notification.message,
             notificationId: notification.id,
             subscriptionId: subscriptionId,
@@ -69,4 +60,4 @@ export default createTokenProtectedApiHandler(
       return false;
     }
   },
-);
+});
