@@ -2,7 +2,11 @@ import { waitUntil } from "@vercel/functions";
 import { z } from "zod";
 
 import { getRecentNotificationsForTags } from "@/server/db/notifications";
-import { createNotification, sendNotification } from "@/server/notifications";
+import {
+  createNotification,
+  rejectDuplicateNotification,
+  sendNotification,
+} from "@/server/notifications";
 import {
   publicProcedure,
   router,
@@ -49,6 +53,7 @@ export const notificationsRouter = router({
       }),
     )
     .mutation(async ({ input }) => {
+      await rejectDuplicateNotification(input);
       const notification = await createNotification(input);
       waitUntil(sendNotification(notification));
     }),
