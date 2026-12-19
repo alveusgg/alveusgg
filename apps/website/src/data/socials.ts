@@ -22,6 +22,11 @@ const socials = {
     title: "X (Twitter)",
     live: false,
   },
+  bluesky: {
+    link: "https://bsky.app/profile/alveussanctuary.org",
+    title: "Bluesky",
+    live: false,
+  },
   facebook: {
     link: "https://www.facebook.com/AlveusSanctuary",
     title: "Facebook",
