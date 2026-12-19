@@ -111,7 +111,14 @@ export async function refreshAccessToken(
     );
   });
   if (res.error) {
-    throw new ExpiredAccessTokenError();
+    // Keep why it failed, like a revoked refresh token, for the logs
+    const reason =
+      res.error instanceof Error
+        ? res.error.message
+        : `${res.error.statusCode} ${typeof res.error.data === "string" ? res.error.data : ""}`;
+    throw new ExpiredAccessTokenError(
+      `Failed to refresh ${service} access token: ${reason.trim()}`,
+    );
   }
 
   // Store the updated token in the database
@@ -171,8 +178,7 @@ export async function getClientCredentialsAccessToken(
       oauth2.getOAuthAccessToken(
         "",
         { grant_type: "client_credentials" },
-        (error, access_token, refresh_token, results) => {
-          console.info({ results });
+        (error, access_token) => {
           resolve({ error, access_token });
         },
       );
@@ -180,7 +186,7 @@ export async function getClientCredentialsAccessToken(
 
     if (res.access_token) {
       accessToken = res.access_token;
-      console.info("obtained access token", { accessToken });
+      console.info("obtained access token");
 
       await prisma.clientAccessToken.upsert({
         where: { service_client_id: { service, client_id: clientId } },

@@ -11,12 +11,7 @@ import { issueAccessTokenForUser } from "@/server/oauth/tokens";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 export const authRouter = router({
-  getSession: publicProcedure.query(({ ctx }) => {
-    return ctx.session;
-  }),
-  getSecretMessage: protectedProcedure.query(() => {
-    return "you can now see this secret message!";
-  }),
+  getSession: publicProcedure.query(({ ctx }) => ctx.getSession()),
   mintOAuthAccessToken: protectedProcedure.mutation(async ({ ctx }) => {
     if (!hasOAuthSigningKey()) {
       throw new TRPCError({

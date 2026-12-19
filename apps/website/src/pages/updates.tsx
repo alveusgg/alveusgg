@@ -35,10 +35,10 @@ const UpdatesPage: NextPage = () => {
 
   // If we've got an anchor in the URL, and it is a valid element on the page, scroll to it
   // We do this after the schedule has loaded to handle layout shifts that we cannot predict
-  const firstLoad = useRef(true);
+  const firstLoadRef = useRef(true);
   const onScheduleLoad = useCallback(() => {
-    if (!firstLoad.current) return;
-    firstLoad.current = false;
+    if (!firstLoadRef.current) return;
+    firstLoadRef.current = false;
 
     const hash = window.location.hash;
     if (!hash) return;

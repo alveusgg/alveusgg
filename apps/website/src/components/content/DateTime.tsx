@@ -9,7 +9,7 @@ type DateTimeProps = {
 
 const DateTime = ({ date, format }: DateTimeProps) => {
   // On client load, and when the settings change, reformat the date
-  const [formattedDate, setFormattedDate] = useState<string>(
+  const [formattedDate, setFormattedDate] = useState<string>(() =>
     formatDateTimeLocal(date, format),
   );
   useEffect(() => {

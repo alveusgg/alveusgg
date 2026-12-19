@@ -111,11 +111,11 @@ export const GiveawayChecks = () => (
   <div className="flex flex-col gap-5">
     <GiveawayCheck
       name="twitch"
-      label="Follow AlveusSanctuary on Twitch"
-      url="https://twitch.tv/AlveusSanctuary"
+      label="Follow Alveus on Twitch"
+      url="https://twitch.tv/alveus"
     >
       <IconTwitch size={32} />
-      <span>Follow AlveusSanctuary on Twitch</span>
+      <span>Follow Alveus on Twitch</span>
     </GiveawayCheck>
 
     <GiveawayCheck
@@ -129,11 +129,11 @@ export const GiveawayChecks = () => (
 
     <GiveawayCheck
       name="yt-main"
-      label="Subscribe to AlveusSanctuary on YouTube"
-      url="https://www.youtube.com/alveussanctuary?sub_confirmation=1"
+      label="Subscribe to @Alveus on YouTube"
+      url="https://www.youtube.com/@Alveus?sub_confirmation=1"
     >
       <IconYouTube size={32} />
-      <span>Subscribe to AlveusSanctuary on YouTube</span>
+      <span>Subscribe to @Alveus on YouTube</span>
     </GiveawayCheck>
 
     <GiveawayCheck

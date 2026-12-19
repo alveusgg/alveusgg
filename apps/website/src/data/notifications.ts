@@ -12,6 +12,11 @@ export type NotificationTag = (typeof notificationCategories)[number]["tag"];
 export const defaultTitle = "Alveus Update";
 export const defaultTag = "stream" satisfies NotificationTag;
 
+// All are stored as VARCHAR(191), so must stay under that
+export const notificationTitleMaxLength = 100;
+export const notificationTextMaxLength = 180;
+export const notificationUrlMaxLength = 191;
+
 export const welcomeTitle = "Welcome!";
 export const welcomeMessage = "Your Alveus notifications are set up.";
 
@@ -60,11 +65,11 @@ export function getNotificationCategory(tag: string) {
 
 export const notificationLinkSuggestions = [
   {
-    label: "TTV AlveusSanctuary",
-    url: "https://twitch.tv/AlveusSanctuary",
+    label: "TTV Alveus",
+    url: "https://twitch.tv/alveus",
   },
   { label: "TTV Maya", url: "https://twitch.tv/maya" },
-  { label: "YT AlveusSanctuary", url: "https://youtube.com/@AlveusSanctuary" },
+  { label: "YT AlveusSanctuary", url: "https://youtube.com/@Alveus" },
   { label: "YT Maya", url: "https://youtube.com/@mayahiga" },
   { label: "Website", url: "https://www.alveussanctuary.org/" },
   { label: "X (Twitter)", url: "https://x.com/AlveusSanctuary" },

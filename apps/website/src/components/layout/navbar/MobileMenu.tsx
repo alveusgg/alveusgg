@@ -3,6 +3,7 @@ import { DisclosureButton, DisclosurePanel } from "@headlessui/react";
 import {
   type NavStructureDropdown,
   type NavStructureLink,
+  isNavDropdown,
   mainNavStructure,
 } from "@/data/navigation";
 
@@ -10,6 +11,8 @@ import { useActiveNav } from "@/hooks/active";
 
 import UserMenuMobile from "@/components/layout/navbar/UserMenuMobile";
 import { UtilityMenu } from "@/components/layout/navbar/UtilityMenu";
+
+import IconChevronDown from "@/icons/IconChevronDown";
 
 import { NavLinkSub } from "./NavLink";
 
@@ -36,7 +39,7 @@ const MobileMenuSubSection = ({
 }) => {
   if ("groups" in data) {
     return (
-      <ul className="ml-5 border-l border-white/30 pl-0.5">
+      <ul className="ml-3 border-l border-white/30 pl-0.5">
         {Object.entries(data.groups).map(([key, group]) => (
           <li key={key}>
             <p className="mt-3 px-3 text-sm opacity-80">{group.title}</p>
@@ -54,7 +57,7 @@ const MobileMenuSubSection = ({
   }
 
   return (
-    <ul className="ml-5 border-l border-white/30 pl-0.5">
+    <ul className="ml-3 border-l border-white/30 pl-0.5">
       {Object.entries(data.links).map(([key, link]) => (
         <li key={key}>
           <Link link={link} active={active} />
@@ -76,7 +79,7 @@ export function MobileMenu() {
 
         <ul className="flex flex-col">
           {Object.entries(mainNavStructure).map(([key, link]) => {
-            if ("link" in link) {
+            if (!isNavDropdown(link)) {
               return (
                 <li key={key}>
                   <Link link={link} active={active} />
@@ -84,9 +87,35 @@ export function MobileMenu() {
               );
             }
 
+            if (link.link) {
+              return (
+                <li key={key} className="relative">
+                  <div className="mr-12">
+                    <Link
+                      link={{ title: link.title, link: link.link }}
+                      active={active}
+                    />
+                  </div>
+                  <details className="group">
+                    <summary className="absolute top-0 right-0 flex h-10 w-12 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-alveus-green-800 [&::-webkit-details-marker]:hidden">
+                      <span className="sr-only">
+                        More {link.title.toLowerCase()} options
+                      </span>
+                      <IconChevronDown
+                        size={16}
+                        aria-hidden="true"
+                        className="transition-transform group-open:rotate-180"
+                      />
+                    </summary>
+                    <MobileMenuSubSection data={link} active={active} />
+                  </details>
+                </li>
+              );
+            }
+
             return (
               <li key={key}>
-                <p className="px-5 pt-4 pb-1 opacity-80">{link.title}</p>
+                <p className="px-3 pt-4 pb-1 opacity-80">{link.title}</p>
                 <MobileMenuSubSection data={link} active={active} />
               </li>
             );

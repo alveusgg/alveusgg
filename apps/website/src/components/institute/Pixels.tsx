@@ -68,21 +68,21 @@ const PixelsInternal = ({
   canvasClassName?: string;
   ref?: Ref<HTMLDivElement>;
 }) => {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const drawn = useRef<Set<string>>(new Set());
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawnRef = useRef<Set<string>>(new Set());
   const pixels = usePixels();
 
   // Draw new pixels when we get them
   useEffect(() => {
     if (!pixels) return;
 
-    const ctx = canvas.current?.getContext("2d");
+    const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
 
     pixels.forEach((pixel) => {
       const key = `${pixel.column}:${pixel.row}`;
-      if (drawn.current.has(key)) return;
-      drawn.current.add(key);
+      if (drawnRef.current.has(key)) return;
+      drawnRef.current.add(key);
 
       const data = Uint8ClampedArray.from(atob(pixel.data), (c) =>
         c.charCodeAt(0),
@@ -96,9 +96,9 @@ const PixelsInternal = ({
   }, [pixels]);
 
   // Redraw filtered pixels when filter changes
-  const filtered = useRef<HTMLCanvasElement>(null);
+  const filteredRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const ctx = filtered.current?.getContext("2d");
+    const ctx = filteredRef.current?.getContext("2d");
     if (!ctx) return;
 
     ctx.clearRect(
@@ -223,7 +223,7 @@ const PixelsInternal = ({
         style={{ aspectRatio: `${PIXEL_GRID_WIDTH} / ${PIXEL_GRID_HEIGHT}` }}
       >
         <canvas
-          ref={canvas}
+          ref={canvasRef}
           onMouseMove={move}
           onMouseLeave={exit}
           width={PIXEL_GRID_WIDTH * PIXEL_SIZE}
@@ -239,7 +239,7 @@ const PixelsInternal = ({
         />
 
         <canvas
-          ref={filtered}
+          ref={filteredRef}
           width={PIXEL_GRID_WIDTH * PIXEL_SIZE}
           height={PIXEL_GRID_HEIGHT * PIXEL_SIZE}
           className={classes(

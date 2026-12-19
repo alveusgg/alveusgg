@@ -4,7 +4,12 @@ import { checkUserIsAllowedToSendNotifications } from "@/users";
 import { getChannelInfoById } from "@/twitch/api";
 import { safeParsePartialURL } from "@/utils/safeParsePartialURL";
 import { ApiError } from "@/website-api";
-import { createNotification } from "@/website-api/notifications";
+import {
+  createNotification,
+  notificationTextMaxLength,
+  notificationTitleMaxLength,
+  notificationUrlMaxLength,
+} from "@/website-api/notifications";
 
 import {
   createBotCommand,
@@ -73,6 +78,23 @@ function parseTitleAndText(params: string[]) {
   return { title, text };
 }
 
+const graphemeSegmenter = new Intl.Segmenter(undefined, {
+  granularity: "grapheme",
+});
+
+function truncate(value: string, maxLength: number) {
+  if (value.length <= maxLength) return value;
+
+  let end = 0;
+  for (const { index, segment } of graphemeSegmenter.segment(value)) {
+    const next = index + segment.length;
+    if (next >= maxLength) break;
+    end = next;
+  }
+
+  return `${value.slice(0, end).trimEnd()}…`;
+}
+
 function renderPendingNotification(notification: PendingNotification) {
   return [
     notification.tag,
@@ -108,6 +130,14 @@ function sendPendingNotification(
       reply("poggSpin sent notification");
     })
     .catch((e) => {
+      // The website rejects notifications identical to one sent in the last five minutes
+      if (e instanceof ApiError && e.status === 409) {
+        reply(
+          "mayaHalt an identical notification was sent in the last five minutes",
+        );
+        return;
+      }
+
       const elapsed = Date.now() - startedAt;
       console.error(`Failed to send notification after ${elapsed}ms`, e);
       Sentry.captureException(e, {
@@ -152,9 +182,9 @@ export async function createNotificationCommands() {
 
   const notificationCommand: CommandHandler = async (
     params,
-    { broadcasterId, broadcasterName, userName, reply },
+    { broadcasterId, broadcasterName, userId, reply },
   ) => {
-    const isMod = await checkUserIsAllowedToSendNotifications(userName);
+    const isMod = await checkUserIsAllowedToSendNotifications(userId);
     if (!isMod) {
       reply("mayaHalt you are not allowed to send notifications");
       return;
@@ -200,6 +230,32 @@ export async function createNotificationCommands() {
     );
     const { title, text } = parseTitleAndText(restParams);
 
+    if (title && title.length > notificationTitleMaxLength) {
+      reply(
+        `Error: title must be at most ${notificationTitleMaxLength} characters`,
+      );
+      return;
+    }
+    if (text.length > notificationTextMaxLength) {
+      reply(
+        `Error: text must be at most ${notificationTextMaxLength} characters`,
+      );
+      return;
+    }
+
+    for (const [name, url] of Object.entries({
+      link: linkUrl,
+      image: optionValues.image,
+      vod: optionValues.vod,
+    })) {
+      if (url && url.length > notificationUrlMaxLength) {
+        reply(
+          `Error: ${name} URL must be at most ${notificationUrlMaxLength} characters`,
+        );
+        return;
+      }
+    }
+
     const pendingNotification: PendingNotification = {
       tag: "stream",
       linkUrl,
@@ -219,9 +275,14 @@ export async function createNotificationCommands() {
       try {
         const channelInfo = await getChannelInfoById(broadcasterId);
         if (channelInfo) {
-          pendingNotification.title =
-            channelInfo.title.split("|")[0]?.trim() || defaultNotificationTitle;
-          pendingNotification.text = channelInfo.gameName;
+          pendingNotification.title = truncate(
+            channelInfo.title.split("|")[0]?.trim() || defaultNotificationTitle,
+            notificationTitleMaxLength,
+          );
+          pendingNotification.text = truncate(
+            channelInfo.gameName,
+            notificationTextMaxLength,
+          );
         }
       } catch (error) {
         if (pendingNotifications.get(broadcasterId) !== pendingNotification) {

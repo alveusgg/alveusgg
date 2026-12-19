@@ -26,11 +26,12 @@ import {
 
 import useFileDragAndDrop from "@/hooks/files/drop";
 
+import Modal from "@/components/content/Modal";
+
 import IconLoading from "@/icons/IconLoading";
 import IconUploadFiles from "@/icons/IconUploadFiles";
 
 import { MessageBox } from "../MessageBox";
-import { ModalDialog } from "../ModalDialog";
 import { Button, defaultButtonClasses } from "./Button";
 
 export type FileReference =
@@ -97,6 +98,9 @@ type FileUploadingPropsType = {
   renderAttachment?: (props: FileUploadRenderProps) => ReactNode;
   resizeImageOptions?: Omit<ResizeImageOptions, "type">;
   attachmentsClassName?: string;
+  // Called while added files are converted and resized, before they show up
+  // in `files` as pending uploads
+  onProcessingChange?: (isProcessing: boolean) => void;
 };
 
 export type FileAction =
@@ -151,7 +155,20 @@ export const useUploadAttachmentsData = (
   initialFiles: FileReference[] = [],
 ) => {
   const [fileReferences, dispatch] = useReducer(fileReducer, initialFiles);
-  return { files: fileReferences, dispatch };
+  const [processingCount, setProcessingCount] = useState(0);
+  const onProcessingChange = useCallback(
+    (isProcessing: boolean) =>
+      setProcessingCount((count) => count + (isProcessing ? 1 : -1)),
+    [],
+  );
+
+  // Forms should not submit while a file is being processed or uploaded, as
+  // it would be saved without that file
+  const isBusy =
+    processingCount > 0 ||
+    fileReferences.some((file) => file.status === "upload.pending");
+
+  return { files: fileReferences, dispatch, onProcessingChange, isBusy };
 };
 
 async function handleImageResize(
@@ -197,6 +214,7 @@ export const UploadAttachmentsField = ({
   resizeImageOptions,
   renderAttachment: RenderAttachment,
   attachmentsClassName = "my-3 flex flex-col gap-3",
+  onProcessingChange,
 }: FileUploadingPropsType) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -224,6 +242,15 @@ export const UploadAttachmentsField = ({
   }, [inputRef]);
 
   const addFiles = async (filesToAdd: FileList | null) => {
+    onProcessingChange?.(true);
+    try {
+      await processFiles(filesToAdd);
+    } finally {
+      onProcessingChange?.(false);
+    }
+  };
+
+  const processFiles = async (filesToAdd: FileList | null) => {
     if (!filesToAdd) return;
 
     const totalNumber = files.length + filesToAdd.length;
@@ -250,11 +277,6 @@ export const UploadAttachmentsField = ({
 
       if (allowedFileTypes && !allowedFileTypes.includes(fileToUpload.type)) {
         setError(`File type not allowed (${fileToUpload.type})`);
-        return;
-      }
-
-      if (maxFileSize && fileToUpload.size > maxFileSize) {
-        setError(`File size too large (${fileToUpload.size} > ${maxFileSize})`);
         return;
       }
 
@@ -293,8 +315,17 @@ export const UploadAttachmentsField = ({
       setError(null);
     }
 
-    const pendingFiles = await Promise.all(newFiles);
-    if (!newFiles.length) return;
+    // Check the size after resizing, as that's what gets uploaded
+    const pendingFiles = (await Promise.all(newFiles)).filter((file) => {
+      if (maxFileSize && file.file.size > maxFileSize) {
+        setError(
+          `File too large (${file.file.name}, max. ${Math.floor(maxFileSize / 1024 / 1024)} MB)`,
+        );
+        return false;
+      }
+      return true;
+    });
+    if (!pendingFiles.length) return;
 
     dispatch({ type: "add", files: pendingFiles });
     pendingFiles.map(async (file) => {
@@ -373,12 +404,13 @@ export const UploadAttachmentsField = ({
         </Button>
       </div>
 
-      <ModalDialog
-        isOpen={isImageConverting}
-        closeModal={() => setIsImageConverting(false)}
+      <Modal
+        open={isImageConverting}
+        onClose={() => setIsImageConverting(false)}
         title={
           imageConversionError ? "Image conversion failed" : "Converting image"
         }
+        slim
       >
         <div className="flex flex-row items-center justify-center gap-2">
           {imageConversionError && (
@@ -393,7 +425,7 @@ export const UploadAttachmentsField = ({
             </>
           )}
         </div>
-      </ModalDialog>
+      </Modal>
     </div>
   );
 };

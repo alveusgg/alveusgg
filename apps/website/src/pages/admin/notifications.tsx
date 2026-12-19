@@ -8,9 +8,9 @@ import { permissions } from "@/data/permissions";
 import { AdminPageLayout } from "@/components/admin/AdminPageLayout";
 import { Headline } from "@/components/admin/Headline";
 import { Panel } from "@/components/admin/Panel";
+import { NotificationForm } from "@/components/admin/notifications/NotificationForm";
 import { NotificationStats } from "@/components/admin/notifications/NotificationStats";
 import { NotificationsLive } from "@/components/admin/notifications/NotificationsLive";
-import { SendNotificationForm } from "@/components/admin/notifications/SendNotificationForm";
 import Meta from "@/components/content/Meta";
 
 export async function getServerSideProps(context: NextPageContext) {
@@ -45,7 +45,7 @@ const AdminNotificationsPage: NextPage<
           <div className="flex-1">
             <Headline>Create a notification</Headline>
             <Panel>
-              <SendNotificationForm />
+              <NotificationForm />
             </Panel>
           </div>
           <div className="flex-1">

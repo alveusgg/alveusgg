@@ -9,14 +9,17 @@ import {
   isActiveAmbassadorKey,
 } from "@alveusgg/data/build/ambassadors/filters";
 
-import { type ImageMimeType, imageMimeTypes } from "@/utils/files";
+import {
+  type ImageMimeType,
+  imageMimeTypes,
+  maxImageUploadSize,
+} from "@/utils/files";
 import { typeSafeObjectEntries } from "@/utils/helpers";
 import { createImageUrl } from "@/utils/image";
 import { extractColorFromImage } from "@/utils/process-image";
 import { SLUG_PATTERN, convertToSlug } from "@/utils/slugs";
 import { type RouterInputs, type RouterOutputs, trpc } from "@/utils/trpc";
-
-import useFileUpload from "@/hooks/files/upload";
+import makeFileUploader from "@/utils/upload";
 
 import { MessageBox } from "@/components/shared/MessageBox";
 import { Button, defaultButtonClasses } from "@/components/shared/form/Button";
@@ -54,7 +57,7 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
 
   const [error, setError] = useState<string | null>(null);
 
-  const upload = useFileUpload<ImageMimeType>(
+  const upload = makeFileUploader<ImageMimeType>(
     (signature) => createFileUpload.mutateAsync(signature),
     { allowedFileTypes: imageMimeTypes },
   );
@@ -88,15 +91,21 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
 
   const [name, setName] = useState(check?.name || "");
   const [imageType, setImageType] = useState<ActiveAmbassadorKey | "custom">(
-    check?.ambassador && isActiveAmbassadorKey(check.ambassador)
-      ? check.ambassador
-      : "custom",
+    () =>
+      check?.ambassador && isActiveAmbassadorKey(check.ambassador)
+        ? check.ambassador
+        : "custom",
   );
 
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       setError(null);
+
+      if (imageAttachmentData.isBusy) {
+        setError("Please wait for the image upload to finish.");
+        return;
+      }
 
       const formData = new FormData(event.currentTarget);
 
@@ -146,7 +155,16 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
         });
       }
     },
-    [imageType, imageFile, action, check, router, create, edit],
+    [
+      imageType,
+      imageFile,
+      imageAttachmentData.isBusy,
+      action,
+      check,
+      router,
+      create,
+      edit,
+    ],
   );
 
   return (
@@ -215,6 +233,7 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
             multiple={false}
             upload={upload}
             allowedFileTypes={imageMimeTypes}
+            maxFileSize={maxImageUploadSize}
             resizeImageOptions={resizeImageOptions}
             renderAttachment={(props) => (
               <ImageUploadAttachment {...props}>
@@ -240,7 +259,11 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
         )}
       </Fieldset>
 
-      <Button type="submit" className={defaultButtonClasses}>
+      <Button
+        type="submit"
+        className={defaultButtonClasses}
+        disabled={imageAttachmentData.isBusy}
+      >
         {action === "create" ? "Create" : "Update"}
       </Button>
     </form>

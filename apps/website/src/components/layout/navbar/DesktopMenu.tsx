@@ -1,24 +1,22 @@
-import { Menu, MenuButton } from "@headlessui/react";
 import Link from "next/link";
 
-import { mainNavStructure } from "@/data/navigation";
-
-import { classes } from "@/utils/classes";
+import {
+  type NavStructureDropdown,
+  getNavLinks,
+  isNavDropdown,
+  mainNavStructure,
+} from "@/data/navigation";
 
 import { useActiveNav } from "@/hooks/active";
 
-import IconChevronDown from "@/icons/IconChevronDown";
-
-import { Dropdown, DropdownMenuItems } from "./DropdownMenu";
-import {
-  NavLink,
-  navLinkClassesMain,
-  navLinkClassesMainActive,
-} from "./NavLink";
+import { Dropdown, DropdownMenu } from "./DropdownMenu";
+import { NavLink } from "./NavLink";
 import { UtilityMenu } from "./UtilityMenu";
 
 export function DesktopMenu() {
   const active = useActiveNav();
+  const isActive = (item: NavStructureDropdown) =>
+    getNavLinks(item).some((link) => link.link === active);
 
   return (
     <div className="hidden grow flex-col gap-2 lg:flex">
@@ -28,52 +26,31 @@ export function DesktopMenu() {
       <div
         id="main-nav"
         tabIndex={-1}
-        className="flex items-center gap-4 border-t border-white pt-2"
+        className="flex items-center gap-2 border-t border-white pt-2 xl:gap-4"
       >
         <Link href="/" className="font-serif text-3xl font-bold">
           Alveus Sanctuary
         </Link>
-        <ul className="flex grow justify-end">
-          {Object.entries(mainNavStructure).map(([key, link]) => (
+        <ul className="flex min-h-12.5 grow items-center justify-end gap-0.5 xl:gap-2">
+          {Object.entries(mainNavStructure).map(([key, item]) => (
             <li key={key}>
-              {"link" in link ? (
-                <NavLink
-                  href={link.link}
-                  active={active === link.link}
-                  external={link.external}
+              {isNavDropdown(item) ? (
+                <DropdownMenu
+                  title={item.title}
+                  href={item.link}
+                  color={item.color}
+                  active={isActive(item)}
                 >
-                  {link.title}
-                </NavLink>
+                  <Dropdown dropdown={item} />
+                </DropdownMenu>
               ) : (
-                <Menu as="div" className="relative">
-                  <MenuButton
-                    className={classes(
-                      navLinkClassesMain,
-                      (("links" in link &&
-                        Object.values(link.links).some(
-                          (l) => l.link === active,
-                        )) ||
-                        ("groups" in link &&
-                          Object.values(link.groups).some((group) =>
-                            Object.values(group.links).some(
-                              (l) => l.link === active,
-                            ),
-                          ))) &&
-                        navLinkClassesMainActive,
-                      "group/button flex items-center gap-2",
-                    )}
-                  >
-                    {link.title}
-                    <IconChevronDown
-                      size={16}
-                      className="translate-y-0.5 transition-transform group-data-active/button:translate-y-1"
-                    />
-                  </MenuButton>
-
-                  <DropdownMenuItems>
-                    <Dropdown dropdown={link} active={active} />
-                  </DropdownMenuItems>
-                </Menu>
+                <NavLink
+                  href={item.link}
+                  active={active === item.link}
+                  external={item.external}
+                >
+                  {item.title}
+                </NavLink>
               )}
             </li>
           ))}

@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { createPost, updatePost } from "@/server/db/show-and-tell";
 
-const { mockPrisma, mockProbeImageMeta } = vi.hoisted(() => ({
+const { mockPrisma, mockProbeImageMeta, mockS3Send } = vi.hoisted(() => ({
   mockProbeImageMeta: vi.fn(),
+  mockS3Send: vi.fn(),
   mockPrisma: {
     $transaction: vi.fn(),
     fileStorageObject: {
@@ -41,9 +42,20 @@ vi.mock("@/env", () => ({
 
 vi.mock("@aws-sdk/client-s3", () => ({
   S3Client: class {
-    send = vi.fn().mockResolvedValue({});
+    send = mockS3Send;
   },
-  DeleteObjectCommand: class {},
+  DeleteObjectCommand: class {
+    input: { Key: string };
+    constructor(input: { Key: string }) {
+      this.input = input;
+    }
+  },
+  GetObjectCommand: class {
+    input: { Key: string };
+    constructor(input: { Key: string }) {
+      this.input = input;
+    }
+  },
   PutObjectCommand: class {},
 }));
 
@@ -94,11 +106,20 @@ const input = {
 beforeEach(() => {
   vi.clearAllMocks();
 
+  mockS3Send.mockImplementation(
+    async (command: { input?: { Key?: string } }) => ({
+      Body: {
+        transformToByteArray: async () =>
+          new TextEncoder().encode(command.input?.Key ?? ""),
+      },
+    }),
+  );
+
   // Uploads with "rejected" in their key are not valid images
-  mockProbeImageMeta.mockImplementation(async (url: string) =>
-    url.includes("rejected")
+  mockProbeImageMeta.mockImplementation((data: Uint8Array) =>
+    new TextDecoder().decode(data).includes("rejected")
       ? false
-      : { width: 100, height: 50, type: "png", mimeType: "image/png", url },
+      : { width: 100, height: 50, mimeType: "image/png" },
   );
 
   // Queries are only built by the code under test, and run by $transaction

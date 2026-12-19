@@ -13,28 +13,28 @@
     "test": "vitest"
   },
   "devDependencies": {
+    "@alveusgg/alveusgg-website": "workspace:*",
     "@eslint/js": "^10.0.1",
-    "@types/node": "^24.19.1",
-    "eslint": "^10.12.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-import-x": "^4.17.1",
-    "globals": "^17.13.0",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.19.0",
+    "globals": "^17.15.0",
     "jpeg-js": "^0.4.4",
-    "typescript": "^6.0.2",
-    "typescript-eslint": "^8.71.1",
-    "vitest": "^5.0.3",
-    "wrangler": "^4.148.0"
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
   },
   "dependencies": {
-    "@alveusgg/alveusgg-website": "workspace:*",
     "@alveusgg/donations-core": "workspace:*",
     "@alveusgg/neon-crm-api": "workspace:*",
-    "@sentry/cloudflare": "^11.6.0",
-    "@trpc/client": "^11.18.0",
-    "@trpc/server": "^11.18.0",
-    "hono": "^4.13.13",
-    "superjson": "^2.2.6",
-    "zod": "^4.6.5"
+    "@sentry/cloudflare": "^11.10.0",
+    "@trpc/client": "^11.36.8",
+    "@trpc/server": "^11.36.8",
+    "hono": "^5.0.0",
+    "superjson": "^2.2.7",
+    "zod": "^4.6.7"
   }
 }
