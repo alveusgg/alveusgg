@@ -1,4 +1,4 @@
-// One Amazon cart link for all funded Amazon items, so staff buy them in one go:
+// One Amazon cart link for all funded Amazon items:
 // https://www.amazon.com/gp/aws/cart/add.html?ASIN.1=XXXX&Quantity.1=1
 
 interface CartableItem {
