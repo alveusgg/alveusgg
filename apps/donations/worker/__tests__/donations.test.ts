@@ -4,6 +4,7 @@ import { DonationsManagerDurableObject } from "../src/managers/donations";
 import { NeonDonationProvider } from "../src/providers/neon/neon";
 import { PaypalDonationProvider } from "../src/providers/paypal/paypal";
 import { TwitchDonationProvider } from "../src/providers/twitch/twitch";
+import { TwitchSubscriptionDonationProvider } from "../src/providers/twitch/subscription";
 import { createIfNotExistsDonationsTable } from "../src/providers/storage";
 
 const { setScopeTag } = vi.hoisted(() => ({ setScopeTag: vi.fn() }));
@@ -28,6 +29,9 @@ vi.mock("../src/providers/paypal/paypal", () => ({
 }));
 vi.mock("../src/providers/twitch/twitch", () => ({
   TwitchDonationProvider: { init: vi.fn() },
+}));
+vi.mock("../src/providers/twitch/subscription", () => ({
+  TwitchSubscriptionDonationProvider: { init: vi.fn() },
 }));
 
 function makeProvider(name: string) {
@@ -78,6 +82,7 @@ function makeManager(envOverrides: Partial<Env> = {}) {
 const neon = makeProvider("neon");
 const paypal = makeProvider("paypal");
 const twitch = makeProvider("twitch");
+const twitchSubscription = makeProvider("twitchsubscription");
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -86,6 +91,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   neon.registerWebhook.mockReset().mockResolvedValue(undefined);
   twitch.registerWebhook.mockReset().mockResolvedValue(undefined);
+  twitchSubscription.registerWebhook.mockReset().mockResolvedValue(undefined);
   // Fake providers stand in for each external integration's initialization.
   vi.mocked(NeonDonationProvider.init)
     .mockReset()
@@ -96,6 +102,11 @@ beforeEach(() => {
   vi.mocked(TwitchDonationProvider.init)
     .mockReset()
     .mockResolvedValue(twitch as unknown as TwitchDonationProvider);
+  vi.mocked(TwitchSubscriptionDonationProvider.init)
+    .mockReset()
+    .mockResolvedValue(
+      twitchSubscription as unknown as TwitchSubscriptionDonationProvider,
+    );
 });
 
 afterEach(() => {
@@ -279,6 +290,37 @@ describe("donation provider isolation", () => {
     await manager.request("paypal");
     await manager.drain();
     expect(twitch.registerWebhook).toHaveBeenCalledTimes(4);
+  });
+
+  it("reconciles Twitch subscription webhooks in the background and retries failures", async () => {
+    const error = new Error("Twitch subscription setup failed");
+    twitchSubscription.registerWebhook
+      .mockRejectedValueOnce(error)
+      .mockResolvedValue(undefined);
+    const manager = makeManager();
+
+    expect((await manager.request("twitchsubscription")).status).toBe(201);
+    await manager.drain();
+    expect(Sentry.captureException).toHaveBeenCalledWith(error);
+    expect(setScopeTag).toHaveBeenCalledWith(
+      "integration",
+      "twitchsubscription",
+    );
+    expect(setScopeTag).toHaveBeenCalledWith(
+      "error.kind",
+      "webhook-reconciliation",
+    );
+    expect(twitchSubscription.registerWebhook).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(60_000);
+    expect((await manager.request("paypal")).status).toBe(201);
+    await manager.drain();
+    expect(twitchSubscription.registerWebhook).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(5 * 60_000);
+    expect((await manager.request("twitchsubscription")).status).toBe(201);
+    await manager.drain();
+    expect(twitchSubscription.registerWebhook).toHaveBeenCalledTimes(3);
   });
 
   it("continues an unfinished Neon catch-up from an alarm", async () => {
