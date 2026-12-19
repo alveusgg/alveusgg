@@ -47,6 +47,7 @@ class DonationsManagerDurableObjectBase extends DurableObject<Env> {
   private providers?: DonationProviders;
   private ready?: Promise<void>;
   private reconcileTwitchSubscriptions?: () => Promise<true | undefined>;
+  private reconcileTwitchSubscriptionEvents?: () => Promise<true | undefined>;
   private registerNeonWebhook?: () => Promise<true | undefined>;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -70,6 +71,9 @@ class DonationsManagerDurableObjectBase extends DurableObject<Env> {
         }
         if (this.reconcileTwitchSubscriptions) {
           this.ctx.waitUntil(this.reconcileTwitchSubscriptions());
+        }
+        if (this.reconcileTwitchSubscriptionEvents) {
+          this.ctx.waitUntil(this.reconcileTwitchSubscriptionEvents());
         }
         if (this.registerNeonWebhook) {
           this.ctx.waitUntil(this.registerNeonWebhook());
@@ -169,7 +173,28 @@ class DonationsManagerDurableObjectBase extends DurableObject<Env> {
 
     this.providers = {
       twitchsubscription: createRetryingInitializer(
-        () => TwitchSubscriptionDonationProvider.init(storage, this.env),
+        async () => {
+          const provider = await TwitchSubscriptionDonationProvider.init(
+            storage,
+            this.env,
+          );
+          this.reconcileTwitchSubscriptionEvents = createRetryingInitializer(
+            async () => {
+              await provider.registerWebhook(this.env);
+              return true as const;
+            },
+            reportInitializationError(
+              "twitchsubscription",
+              "webhook-reconciliation",
+            ),
+            60_000,
+            5 * 60_000,
+          );
+          // Never hold callback verification or delivery open during setup.
+          // The hourly sync also triggers this check if Twitch goes silent.
+          this.ctx.waitUntil(this.reconcileTwitchSubscriptionEvents());
+          return provider;
+        },
         reportInitializationError(
           "twitchsubscription",
           "provider-initialization",

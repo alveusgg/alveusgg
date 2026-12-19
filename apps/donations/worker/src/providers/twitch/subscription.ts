@@ -15,12 +15,19 @@ import {
 import { verifySignature } from "./crypto";
 import {
   TwitchChallengePayload,
+  TwitchRevocationPayload,
   TwitchSubscriptionNotificationPayload,
 } from "./schema";
 import type { TwitchDonationProviderConfig } from "./twitch";
 
+const TWITCH_SUBSCRIPTION_EVENT_TYPES = [
+  "channel.subscribe",
+  "channel.subscription.gift",
+  "channel.subscription.message",
+] as const;
+
 const subscriptionType = (
-  type: string,
+  type: (typeof TWITCH_SUBSCRIPTION_EVENT_TYPES)[number],
 ): TwitchSubscriptionDonation["providerMetadata"]["twitchSubscription"]["type"] => {
   if (type === "channel.subscription.gift") return "gift";
   if (type === "channel.subscription.message") return "resubscription";
@@ -38,47 +45,42 @@ export class TwitchSubscriptionDonationProvider implements DonationProvider {
     service: DonationStorage,
     env: Env,
   ): Promise<TwitchSubscriptionDonationProvider> {
-    const config =
+    let config =
       await service.config.get<TwitchDonationProviderConfig>(
         "twitchsubscription",
       );
     if (!config) {
-      const headers: Record<string, string> = {};
-      if (env.OPTIONAL_VERCEL_PROTECTION_BYPASS) {
-        headers["x-vercel-protection-bypass"] =
-          env.OPTIONAL_VERCEL_PROTECTION_BYPASS;
-      }
-
-      if (!env.SHARED_KEY) {
-        throw new Error("SHARED_KEY must be defined in environment variables");
-      }
-
       if (!env.TWITCH_SUBSCRIPTION_SECRET) {
         throw new Error(
           "TWITCH_SUBSCRIPTION_SECRET must be defined in environment variables",
         );
       }
-
-      await setupTwitchSubscription(
-        env.SITE_URL!,
-        env.SELF_URL!,
-        env.SHARED_KEY,
-        env.TWITCH_SUBSCRIPTION_SECRET,
-        headers,
-      );
-
-      const config = {
-        secret: env.TWITCH_SUBSCRIPTION_SECRET,
-      } as const satisfies TwitchDonationProviderConfig;
+      config = { secret: env.TWITCH_SUBSCRIPTION_SECRET };
+      // Save the secret and make the handler ready before asking Twitch to send
+      // a verification challenge. Existing subscriptions keep their secret.
       await service.config.set("twitchsubscription", config);
-
-      return new TwitchSubscriptionDonationProvider(config, service);
     }
     return new TwitchSubscriptionDonationProvider(config, service);
   }
 
-  async clear() {
-    await this.service.config.set("twitchsubscription", undefined);
+  async registerWebhook(env: Env) {
+    if (!env.SHARED_KEY || !env.SITE_URL || !env.SELF_URL) {
+      throw new Error(
+        "Twitch webhook registration requires SHARED_KEY, SITE_URL and SELF_URL",
+      );
+    }
+    const headers: Record<string, string> = {};
+    if (env.OPTIONAL_VERCEL_PROTECTION_BYPASS) {
+      headers["x-vercel-protection-bypass"] =
+        env.OPTIONAL_VERCEL_PROTECTION_BYPASS;
+    }
+    await setupTwitchSubscription(
+      env.SITE_URL,
+      env.SELF_URL,
+      env.SHARED_KEY,
+      this.config.secret,
+      headers,
+    );
   }
 
   async handle(request: Request): Promise<Response> {
@@ -113,7 +115,19 @@ export class TwitchSubscriptionDonationProvider implements DonationProvider {
     }
 
     if (type === "revocation") {
-      await this.clear();
+      const payload = TwitchRevocationPayload.safeParse(body);
+      if (!payload.success) {
+        return new Response("Invalid Twitch revocation payload", {
+          status: 400,
+        });
+      }
+      // A single subscription's revocation must not rotate the shared secret
+      // used by healthy subscriptions. Periodic reconciliation repairs the remote state.
+      console.info("Twitch subscription revoked", {
+        id: payload.data.subscription.id,
+        type: payload.data.subscription.type,
+        status: payload.data.subscription.status,
+      });
       return new Response(null, { status: 201 });
     }
 
@@ -143,6 +157,14 @@ export class TwitchSubscriptionDonationProvider implements DonationProvider {
       const messageTimestamp = request.headers.get(
         TwitchEventHubMessageTimestampHeader,
       );
+      const parsedTimestamp = messageTimestamp
+        ? new Date(messageTimestamp)
+        : undefined;
+      const receivedAt =
+        parsedTimestamp && !Number.isNaN(parsedTimestamp.getTime())
+          ? parsedTimestamp
+          : new Date();
+      const messageText = payload.data.event.message?.text;
 
       const donation = {
         id: crypto.randomUUID(),
@@ -167,7 +189,7 @@ export class TwitchSubscriptionDonationProvider implements DonationProvider {
         // Explicitly set amount to 0 because we have no way of determining the monetary
         // amount of any sub/resub/giftsub
         amount: 0,
-        receivedAt: messageTimestamp ? new Date(messageTimestamp) : new Date(),
+        receivedAt,
         donatedBy: {
           primary: "username",
           username: payload.data.event.is_anonymous
@@ -178,8 +200,8 @@ export class TwitchSubscriptionDonationProvider implements DonationProvider {
           twitchBroadcasterId: payload.data.event.broadcaster_user_id,
         },
         note:
-          payload.data.event.message && payload.data.event.message.text
-            ? (payload.data.event.message?.text as string)
+          typeof messageText === "string" && messageText
+            ? messageText
             : undefined,
       } satisfies TwitchSubscriptionDonation;
 
@@ -207,6 +229,8 @@ async function setupTwitchSubscription(
       httpLink({
         url: `${url}/api/trpc`,
         transformer: superjson,
+        fetch: (input, init) =>
+          fetch(input, { ...init, signal: AbortSignal.timeout(25_000) }),
         headers: {
           Authorization: `ApiKey ${token}`,
           ...headers,
@@ -215,11 +239,23 @@ async function setupTwitchSubscription(
     ],
   });
 
-  await Promise.all([
-    subscribeToWebhook(api, "channel.subscribe", selfUrl, secret),
-    subscribeToWebhook(api, "channel.subscription.gift", selfUrl, secret),
-    subscribeToWebhook(api, "channel.subscription.message", selfUrl, secret),
-  ]);
+  const results = await Promise.allSettled(
+    TWITCH_SUBSCRIPTION_EVENT_TYPES.map((type) =>
+      subscribeToWebhook(api, type, selfUrl, secret),
+    ),
+  );
+  const failures = results.flatMap((result, index) =>
+    result.status === "rejected"
+      ? [
+          `${TWITCH_SUBSCRIPTION_EVENT_TYPES[index]}: ${result.reason instanceof Error ? result.reason.message : "reconciliation failed"}`,
+        ]
+      : [],
+  );
+  if (failures.length) {
+    throw new Error(
+      `Twitch subscription webhook reconciliation failed: ${failures.join("; ")}`,
+    );
+  }
 }
 
 async function subscribeToWebhook(

@@ -75,6 +75,12 @@ export const TwitchNotificationPayload = z.object({
 });
 
 export const TwitchSubscriptionNotificationPayload = z.object({
-  subscription: TwitchSubscriptionPayload,
+  subscription: TwitchSubscriptionPayload.extend({
+    type: z.literal([
+      "channel.subscribe",
+      "channel.subscription.gift",
+      "channel.subscription.message",
+    ]),
+  }),
   event: TwitchSubscriptionDonationEventPayload,
 });
