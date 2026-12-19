@@ -244,13 +244,13 @@ class PixelsManagerDurableObjectBase extends DurableObject<Env> {
         pixels[donation.id] = pixelsForDonation;
       }
 
-      // Calling the API
-      // This means the whole batch of donations will be deadlettered if the
-      // a pixel location is invalid. This allows us to retry easily.
-      await this.api.donations.createPixels.mutate({
-        pixels: Object.values(pixels)
-          .flat()
-          .map((pixel) => {
+      const newPixels = Object.values(pixels).flat();
+      if (newPixels.length > 0) {
+        // Calling the API
+        // This means the whole batch of donations will be deadlettered if the
+        // a pixel location is invalid. This allows us to retry easily.
+        await this.api.donations.createPixels.mutate({
+          pixels: newPixels.map((pixel) => {
             const optionalTwitchBroadcasterId = twitchBroadcasterIdHashMap.get(
               pixel.donationId,
             );
@@ -268,21 +268,27 @@ class PixelsManagerDurableObjectBase extends DurableObject<Env> {
               },
             };
           }),
-      });
+        });
 
-      this.provider.update((state) => ({
-        ...state,
-        pixels: [...state.pixels, ...Object.values(pixels).flat()],
-      }));
+        this.provider.update((state) => ({
+          ...state,
+          pixels: [...state.pixels, ...newPixels],
+        }));
+      }
 
       for (const donation of donations) {
+        const donationPixels = pixels[donation.id];
+        if (!donationPixels) {
+          continue;
+        }
+
         const identifier =
           donation.donatedBy[donation.donatedBy.primary] ?? "Anonymous";
 
         const alert = {
           amount: donation.amount,
           identifier,
-          pixels: pixels[donation.id],
+          pixels: donationPixels,
         } satisfies DonationAlert;
 
         await this.broadcastToAllConnectedWebsockets("update", alert);

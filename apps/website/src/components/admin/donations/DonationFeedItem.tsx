@@ -26,21 +26,23 @@ const currencyFormatter = new Intl.NumberFormat(undefined, {
 });
 
 const formatTwitchSubTier = (tier?: string) => {
-  if (tier == "1000") return 1;
-  if (tier == "2000") return 2;
-  if (tier == "3000") return 3;
+  if (tier === "1000") return 1;
+  if (tier === "2000") return 2;
+  if (tier === "3000") return 3;
   return "";
 };
 
 const formatTwitchSub = (
   metadata: TwitchSubscriptionDonation["providerMetadata"],
 ) => {
-  if (!metadata.twitchSubscription) return null;
+  if (!metadata?.twitchSubscription) return null;
 
   const formattedTier = formatTwitchSubTier(metadata.twitchSubscription.tier);
 
   if (metadata.twitchSubscription.type === "gift") {
-    return `Gifted ${metadata.twitchSubscription.total}× Tier ${formattedTier}`;
+    return metadata.twitchSubscription.total != null
+      ? `Gifted ${metadata.twitchSubscription.total}× Tier ${formattedTier}`
+      : `Gifted · Tier ${formattedTier}`;
   } else if (metadata.twitchSubscription.type === "resubscription") {
     if (
       metadata.twitchSubscription.durationMonths &&

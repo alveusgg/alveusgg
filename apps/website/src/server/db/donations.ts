@@ -45,6 +45,16 @@ export async function getDonationFeed({
   onlyPixels?: boolean;
   includeSubscriptions?: boolean;
 } = {}) {
+  const where: Prisma.DonationWhereInput | undefined =
+    onlyPixels || !includeSubscriptions
+      ? {
+          ...(onlyPixels ? { pixels: { some: {} } } : {}),
+          ...(!includeSubscriptions
+            ? { provider: { not: "twitchsubscription" } }
+            : {}),
+        }
+      : undefined;
+
   return (
     await prisma.donation.findMany({
       select: {
@@ -63,17 +73,7 @@ export async function getDonationFeed({
       },
       take: take,
       cursor: cursor ? { id: cursor } : undefined,
-      where: onlyPixels
-        ? {
-            pixels: {
-              some: {},
-            },
-          }
-        : includeSubscriptions
-          ? undefined
-          : {
-              provider: { not: "twitchsubscription" },
-            },
+      where,
       orderBy: {
         receivedAt: "desc",
       },
@@ -84,7 +84,7 @@ export async function getDonationFeed({
     // with prisma-json-types-generator.
     const donatedBy = donation.donatedBy as Donator;
     const providerMetadata =
-      includeSubscriptions && donation.provider == "twitchsubscription"
+      includeSubscriptions && donation.provider === "twitchsubscription"
         ? (donation.providerMetadata as Record<string, unknown>)
         : {};
     const tags = (donation.tags || {}) as Record<string, string>;
