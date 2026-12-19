@@ -13,6 +13,7 @@ import { type Clip, getClips } from "@/server/apis/twitch";
 import { channels } from "@/data/twitch";
 
 import { queryArray } from "@/utils/array";
+import { classes } from "@/utils/classes";
 
 import useChat from "@/hooks/chat";
 
@@ -64,8 +65,8 @@ export const getStaticProps: GetStaticProps<{
 }> = async () => {
   try {
     // Get auth for the Twitch account
-    const twitchChannel = await prisma.twitchChannel.findFirst({
-      where: { username: channels.alveus.username },
+    const twitchChannel = await prisma.twitchChannel.findUnique({
+      where: { channelId: channels.alveus.id },
       select: {
         broadcasterAccount: {
           select: {
@@ -189,7 +190,7 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
   }, [clips]);
 
   // Iterate through clips
-  const [details, setDetails] = useState<"overlay" | "below">();
+  const [details, setDetails] = useState<"overlay" | "above">();
   const [idx, setIdx] = useState<number>(0);
   const clip = randomClips[idx];
   const increment = useCallback(() => {
@@ -198,75 +199,78 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
   }, [clips.length]);
 
   // As a fallback, set a timer for 150% of the duration of the clip
-  const fallbackTimer = useRef<NodeJS.Timeout>(null);
+  const fallbackTimerRef = useRef<NodeJS.Timeout>(null);
   useEffect(() => {
     if (!clip) return;
 
-    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-    fallbackTimer.current = setTimeout(
+    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    fallbackTimerRef.current = setTimeout(
       () => increment(),
       clip.duration * 1000 * 1.5,
     );
   }, [clip, increment]);
 
   // As soon as the clip loads, start a timer for when the clip ends
-  // Also, after a short while, hide the details of the clip
-  const loadedTimer = useRef<NodeJS.Timeout>(null);
-  const detailsTimer = useRef<NodeJS.Timeout>(null);
+  // Also, after a short while, move the details above the clip
+  const loadedTimerRef = useRef<NodeJS.Timeout>(null);
+  const detailsTimerRef = useRef<NodeJS.Timeout>(null);
   const onLoad = useCallback(() => {
     if (!clip) return;
 
     // We can clear the fallback timer as the clip has loaded
-    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
+    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
 
-    if (loadedTimer.current) clearTimeout(loadedTimer.current);
-    loadedTimer.current = setTimeout(
+    if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
+    loadedTimerRef.current = setTimeout(
       () => increment(),
       clip.duration * 1000 + 2 * 1000, // Fudge factor of 2 seconds for clip loading
     );
 
-    // After 1s overlay the clip details, and 10s later place them below the clip
-    if (detailsTimer.current) clearTimeout(detailsTimer.current);
-    detailsTimer.current = setTimeout(() => {
+    // After 1s overlay the clip details, and 10s later place them above the clip
+    if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
+    detailsTimerRef.current = setTimeout(() => {
       setDetails("overlay");
 
-      detailsTimer.current = setTimeout(() => {
-        setDetails("below");
+      detailsTimerRef.current = setTimeout(() => {
+        setDetails("above");
       }, 10000);
     }, 1000);
   }, [clip, increment]);
 
   // If the clip fails to load, show another after 2 seconds
-  const errorTimer = useRef<NodeJS.Timeout>(null);
+  const errorTimerRef = useRef<NodeJS.Timeout>(null);
   const onError = useCallback(() => {
     // Clear any other timers
-    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-    if (loadedTimer.current) clearTimeout(loadedTimer.current);
+    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
 
-    if (errorTimer.current) clearTimeout(errorTimer.current);
-    errorTimer.current = setTimeout(() => increment(), 2000);
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    errorTimerRef.current = setTimeout(() => increment(), 2000);
   }, [increment]);
 
   // When we unmount, clear all timers
   useEffect(
     () => () => {
-      if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-      if (loadedTimer.current) clearTimeout(loadedTimer.current);
-      if (detailsTimer.current) clearTimeout(detailsTimer.current);
-      if (errorTimer.current) clearTimeout(errorTimer.current);
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
+      if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
     },
     [],
   );
 
+  const [title, setTitle] = useState(() => {
+    if (typeof query.title === "string") {
+      return query.title.trim();
+    }
+    return "Be Right Back";
+  });
+
   // Allow a title to be set by mods in chat, or skipping to the next clip
-  const [title, setTitle] = useState("");
-  useEffect(() => {
-    setTitle(typeof query.title === "string" ? query.title.trim() : "");
-  }, [query.title]);
   useChat(
     useMemo(() => {
       const param = queryArray(query.channels);
-      return param.length > 0 ? param : ["AlveusSanctuary", "AlveusGG"];
+      return param.length > 0 ? param : ["alveus", "AlveusGG"];
     }, [query.channels]),
     useCallback(
       (message: ChatMessage) => {
@@ -286,10 +290,10 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
 
         if (command === "!nextclip" || command === "!skipclip") {
           // Reset all the timers as we're moving to a new clip immediately
-          if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-          if (loadedTimer.current) clearTimeout(loadedTimer.current);
-          if (detailsTimer.current) clearTimeout(detailsTimer.current);
-          if (errorTimer.current) clearTimeout(errorTimer.current);
+          if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+          if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
+          if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
+          if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
           increment();
         }
       },
@@ -300,20 +304,47 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
   return (
     <div className="flex h-screen w-full items-center justify-center p-20">
       {clip && (
-        <div className="flex aspect-video h-full max-w-full items-center justify-center">
+        <div
+          key={
+            clip.id /* replace all elements (as opposed to reuse) when changing clips so things like transitions don't step on each other */
+          }
+          className={`flex aspect-video max-w-full items-center justify-center ${
+            title ? "h-[calc(100%-6rem)]" : "h-full"
+          }`}
+        >
           <div className="relative flex aspect-video w-full items-center justify-center">
             <div className="absolute -inset-2 -z-10 rounded-xl bg-alveus-green shadow-lg" />
 
-            <Transition show={!!title}>
-              {/* data-[leave]:duration-0 to ensure the text doesn't disappear before the box */}
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 -translate-y-full rounded-lg bg-black/25 px-4 py-2 text-white transition-opacity data-closed:opacity-0 data-enter:duration-700 data-leave:duration-0">
-                <p className="text-center text-3xl font-bold">{title}</p>
+            <div className="absolute inset-x-0 bottom-full flex flex-col items-start gap-2 pb-4">
+              <Transition show={!!title}>
+                {/* data-[leave]:duration-0 to ensure the text doesn't disappear before the box */}
+                <div className="self-center rounded-lg bg-black/25 px-4 py-2 text-white transition-opacity data-closed:opacity-0 data-enter:duration-700 data-leave:duration-0">
+                  <p className="text-center text-3xl font-bold">{title}</p>
+                </div>
+              </Transition>
+
+              <div
+                // don't use Transition so that this element starts off mounted (but invisible) so that layout doesn't shift when it appears
+                className={classes(
+                  "flex items-center gap-2 rounded-lg bg-black/25 px-2 py-1 text-white transition-opacity duration-700",
+                  details !== "above" && "opacity-0",
+                )}
+              >
+                <p className="text-lg">{clip.title}</p>
+                <div className="mt-0.5 h-0.5 w-2 rounded-xs bg-white" />
+                <p>
+                  {new Date(clip.created).toLocaleDateString(undefined, {
+                    dateStyle: "long",
+                  })}
+                </p>
+                <div className="mt-0.5 h-0.5 w-2 rounded-xs bg-white" />
+                <p>Clipped by {clip.creator}</p>
               </div>
-            </Transition>
+            </div>
 
             <Transition show={details === "overlay"}>
-              <div className="absolute top-2 left-2 rounded-lg bg-black/25 px-4 py-2 text-white backdrop-blur-sm transition-opacity data-closed:opacity-0 data-enter:duration-700 data-leave:duration-300">
-                <h1 className="text-5xl">
+              <div className="absolute top-2 left-2 max-w-[calc(100%-1rem)] rounded-lg bg-black/25 px-4 py-2 text-white backdrop-blur-sm transition-opacity data-closed:opacity-0 data-enter:duration-700 data-leave:duration-300">
+                <h1 className="text-5xl wrap-break-word">
                   {clip.title}
                   <span className="ml-1 text-4xl">
                     {" "}
@@ -337,21 +368,6 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
               onError={onError}
               className="size-full rounded-lg"
             />
-
-            <Transition show={details === "below"}>
-              {/* data-[leave]:duration-0 to ensure the next clip's details aren't show */}
-              <div className="absolute -bottom-4 left-0 flex translate-y-full items-center gap-2 rounded-lg bg-black/25 px-2 py-1 text-white transition-opacity data-closed:opacity-0 data-enter:duration-700 data-leave:duration-0">
-                <p className="text-lg">{clip.title}</p>
-                <div className="mt-0.5 h-0.5 w-2 rounded-xs bg-white" />
-                <p>
-                  {new Date(clip.created).toLocaleDateString(undefined, {
-                    dateStyle: "long",
-                  })}
-                </p>
-                <div className="mt-0.5 h-0.5 w-2 rounded-xs bg-white" />
-                <p>Clipped by {clip.creator}</p>
-              </div>
-            </Transition>
           </div>
         </div>
       )}

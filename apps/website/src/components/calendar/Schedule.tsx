@@ -53,7 +53,7 @@ export function Schedule({ onLoad }: { onLoad?: () => void }) {
   const [timeZone, setTimeZone] = useTimezone();
   const today = useToday(timeZone);
   const [selected, setSelected] = useMonthSelection(timeZone, today);
-  const [categories, setCategories] = useState<Set<string>>(new Set());
+  const [categories, setCategories] = useState<Set<string>>(() => new Set());
   const events = useCalendarEventsQuery(timeZone, selected);
   const eventsWithChildren = useMemo(
     () =>

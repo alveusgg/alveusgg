@@ -53,11 +53,11 @@ type FrequentLink = {
 export const frequentLinks: FrequentLink[] = [
   {
     label: "Alveus Twitch",
-    url: "https://twitch.tv/AlveusSanctuary",
+    url: "https://twitch.tv/alveus",
   },
   {
     label: "Alveus YouTube",
-    url: "https://youtube.com/@AlveusSanctuary",
+    url: "https://youtube.com/@Alveus",
   },
   {
     label: "Maya Twitch",
@@ -87,7 +87,9 @@ export const getFormattedTitle = (
   length?: number,
 ) => {
   const title = length ? truncate(event.title, length) : event.title;
-  return channel && new RegExp(`twitch\\.tv\\/${channel}`, "i").test(event.link)
+  // Match the whole login, so a channel name doesn't also match longer names
+  return channel &&
+    new RegExp(`twitch\\.tv\\/${channel}(?![a-z0-9_])`, "i").test(event.link)
     ? title
     : `${title} @ ${getLinkDisplayText(event.link)}`;
 };
@@ -104,7 +106,7 @@ const animalCareChats: RegularEvent = {
   description:
     "Join animal care staff as they carry out their daily tasks and answer your questions.",
   category: "Alveus Regular Stream",
-  link: "https://twitch.tv/AlveusSanctuary",
+  link: "https://twitch.tv/alveus",
   startTime: { hour: 13, minute: 0 },
 };
 
@@ -129,7 +131,7 @@ export const regularEventsWeekly = [
       description:
         "Join Kayla as she covers educational topics and answers all your questions.",
       category: "Alveus Regular Stream",
-      link: "https://twitch.tv/AlveusSanctuary",
+      link: "https://twitch.tv/alveus",
       startTime: { hour: 13, minute: 0 },
     },
     {
@@ -137,7 +139,7 @@ export const regularEventsWeekly = [
       description:
         "Join Evan as he chats all things bugs with chat and answers all your questions.",
       category: "Alveus Regular Stream",
-      link: "https://twitch.tv/AlveusSanctuary",
+      link: "https://twitch.tv/alveus",
       startTime: { hour: 21, minute: 0 },
     },
   ],
@@ -148,7 +150,7 @@ export const regularEventsWeekly = [
       description:
         "Join the Facilities and Infrastructure Department as they get work done around the sanctuary.",
       category: "Alveus Regular Stream",
-      link: "https://twitch.tv/AlveusSanctuary",
+      link: "https://twitch.tv/alveus",
       startTime: { hour: 13, minute: 0 },
     },
   ],
@@ -159,7 +161,7 @@ export const regularEventsWeekly = [
       description:
         "Join Chandler for an hour of chaos around the sanctuary to start your Friday.",
       category: "Alveus Regular Stream",
-      link: "https://twitch.tv/AlveusSanctuary",
+      link: "https://twitch.tv/alveus",
       startTime: { hour: 10, minute: 0 },
     },
     {
@@ -167,7 +169,7 @@ export const regularEventsWeekly = [
       description:
         "Join us as we look at what the Alveus community has been doing recently.",
       category: "Alveus Regular Stream",
-      link: "https://twitch.tv/AlveusSanctuary",
+      link: "https://twitch.tv/alveus",
       startTime: { hour: 13, minute: 0 },
     },
   ],

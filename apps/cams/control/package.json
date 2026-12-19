@@ -1,0 +1,47 @@
+{
+  "name": "@alveusgg/cams-control-client",
+  "version": "0.1.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alveusgg/alveusgg.git",
+    "directory": "apps/cams/control"
+  },
+  "bugs": {
+    "url": "https://github.com/alveusgg/alveusgg/issues"
+  },
+  "scripts": {
+    "generate": "kubb generate --no-lockfile && prettier --write src/generated",
+    "types": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts",
+    "./zod": "./src/generated/zod.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@kubb/adapter-oas": "^5.29.3",
+    "@kubb/cli": "^5.37.0",
+    "@kubb/core": "^5.29.3",
+    "@kubb/parser-ts": "^5.37.0",
+    "@kubb/plugin-fetch": "^6.7.5",
+    "@kubb/plugin-ts": "^6.0.11",
+    "@kubb/plugin-zod": "^5.13.11",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-import-x": "^4.19.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

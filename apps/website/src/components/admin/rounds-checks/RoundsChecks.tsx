@@ -7,7 +7,7 @@ import { trpc } from "@/utils/trpc";
 
 import { Headline } from "@/components/admin/Headline";
 import { Panel } from "@/components/admin/Panel";
-import { ModalDialog } from "@/components/shared/ModalDialog";
+import Modal from "@/components/content/Modal";
 import {
   Button,
   LinkButton,
@@ -140,12 +140,14 @@ export function RoundsChecks() {
       <Headline>Rounds Checks</Headline>
 
       {errorMessage && (
-        <ModalDialog
+        <Modal
+          open
+          onClose={() => setErrorMessage(null)}
           title="Could not perform action"
-          closeModal={() => setErrorMessage(null)}
+          slim
         >
           <p>{errorMessage}</p>
-        </ModalDialog>
+        </Modal>
       )}
 
       <Panel>

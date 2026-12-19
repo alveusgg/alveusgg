@@ -1,15 +1,18 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { ChatAlertType } from "@alveusgg/database";
+
 import {
   getUserByName,
-  setupWebhookSubscriptionForBroadcaster,
+  setupWebhookSubscriptionsForBroadcasters,
 } from "@/server/apis/twitch";
 import {
   createTwitchChannel,
   deleteTwitchChannel,
   editTwitchChannel,
   getTwitchChannels,
+  setTwitchChannelChatAlert,
 } from "@/server/db/twitch-channels";
 import {
   createCheckPermissionMiddleware,
@@ -79,6 +82,18 @@ export const adminTwitchRouter = router({
         }
       }
     }),
+
+  setChatAlert: permittedProcedure
+    .input(
+      z.object({
+        channelId: z.string(),
+        alert: z.enum(ChatAlertType),
+        enabled: z.boolean(),
+      }),
+    )
+    .mutation(({ input }) =>
+      setTwitchChannelChatAlert(input.channelId, input.alert, input.enabled),
+    ),
 
   deleteChannel: permittedProcedure
     .input(z.string())
@@ -173,20 +188,14 @@ export const adminTwitchRouter = router({
         ? [channels.alveus.id]
         : [channels.alveusgg.id, channels.maya.id, channels.alveus.id];
 
-      for (const channel of supportedChannels) {
-        try {
-          await setupWebhookSubscriptionForBroadcaster(
-            channel,
-            input.event.type,
-            input.event.version,
-            input.url,
-            input.secret,
-          );
-        } catch {
-          console.error(
-            `Failed to setup webhook subscription for channel ${channel}`,
-          );
-        }
-      }
+      // Reconcile all channels, but propagate failures so the worker retries and
+      // reports them rather than caching a false success.
+      return setupWebhookSubscriptionsForBroadcasters(
+        supportedChannels,
+        input.event.type,
+        input.event.version,
+        input.url,
+        input.secret,
+      );
     }),
 });

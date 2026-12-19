@@ -200,14 +200,14 @@ function PixelPreview({
   identifier?: string;
 }) {
   const pixels = usePixels();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const coordinates = useRef<{ x: number; y: number } | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const coordinatesRef = useRef<{ x: number; y: number } | null>(null);
 
   const update = useCallback(
     ({ x, y }: { x: number; y: number }) => {
-      coordinates.current = { x, y };
+      coordinatesRef.current = { x, y };
 
-      const elm = canvas.current;
+      const elm = canvasRef.current;
       if (!elm) throw new Error("Canvas element is not found");
 
       const ctx = elm.getContext("2d");
@@ -232,7 +232,7 @@ function PixelPreview({
   }));
 
   useEffect(() => {
-    if (coordinates.current) update(coordinates.current);
+    if (coordinatesRef.current) update(coordinatesRef.current);
   }, [update]);
 
   useLayoutEffect(() => {
@@ -241,7 +241,7 @@ function PixelPreview({
     }
   }, [x, y, update]);
 
-  return <canvas className="size-[200px]" ref={canvas} />;
+  return <canvas className="size-[200px]" ref={canvasRef} />;
 }
 
 export default PixelPreview;

@@ -62,11 +62,11 @@ export const CamListFull = ({
   onChange: (camera: Camera) => void;
 }) => {
   // Track all the disclosure buttons so we can open/close them based on search input
-  const disclosures = useRef<Set<HTMLButtonElement>>(new Set());
+  const disclosuresRef = useRef<Set<HTMLButtonElement>>(new Set());
   const disclosureRef = useCallback((el: HTMLButtonElement) => {
-    disclosures.current.add(el);
+    disclosuresRef.current.add(el);
     return () => {
-      disclosures.current.delete(el);
+      disclosuresRef.current.delete(el);
     };
   }, []);
 
@@ -75,7 +75,7 @@ export const CamListFull = ({
   useEffect(() => {
     // If we have a search term, open all the disclosures that're rendered
     if (searchClean.length > 0) {
-      disclosures.current.forEach((el) => {
+      disclosuresRef.current.forEach((el) => {
         if (el instanceof HTMLButtonElement && !("open" in el.dataset)) {
           el.click();
         }
@@ -84,7 +84,7 @@ export const CamListFull = ({
     }
 
     // If we have no search term, close all disclosures
-    disclosures.current.forEach((el) => {
+    disclosuresRef.current.forEach((el) => {
       if (el instanceof HTMLButtonElement && "open" in el.dataset) {
         el.click();
       }

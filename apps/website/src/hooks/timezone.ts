@@ -10,12 +10,13 @@ export const DATETIME_USER_ZONE_SHORT = getShortTimezoneName({
 });
 
 export default function useTimezone() {
-  const storageTz =
-    typeof localStorage !== "undefined"
-      ? localStorage.getItem("timezone")
-      : null;
-
-  const [timezone, setTimezone] = useState(storageTz || DATETIME_USER_ZONE);
+  const [timezone, setTimezone] = useState(() => {
+    const storageTz =
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("timezone")
+        : null;
+    return storageTz || DATETIME_USER_ZONE;
+  });
 
   useEffect(() => {
     localStorage.setItem("timezone", timezone);

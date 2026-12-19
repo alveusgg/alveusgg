@@ -252,7 +252,7 @@ const AboutTechCommandsPage: NextPage = () => {
             </p>
 
             <Button
-              href="https://fossabot.com/alveussanctuary/commands"
+              href="https://fossabot.com/alveus/commands"
               external
               className="shrink-0"
               dark

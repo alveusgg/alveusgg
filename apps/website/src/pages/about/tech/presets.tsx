@@ -79,7 +79,7 @@ const AboutTechPresetsPage: NextPage = () => {
   }, [zen]);
 
   const [selectedCamera, setSelectedCamera] = useState<Camera>(
-    typeSafeObjectKeys(cameras)[0]!,
+    () => typeSafeObjectKeys(cameras)[0]!,
   );
   const [selectedPosition, setSelectedPosition] = useState<number>();
 
@@ -93,13 +93,13 @@ const AboutTechPresetsPage: NextPage = () => {
     ),
     sidebarDefault(),
   );
-  const sidebarDrag = useRef(false);
-  const sidebarContainer = useRef<HTMLDivElement>(null);
+  const sidebarDragRef = useRef(false);
+  const sidebarContainerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      if (!sidebarDrag.current) return;
+      if (!sidebarDragRef.current) return;
 
-      const container = sidebarContainer.current;
+      const container = sidebarContainerRef.current;
       if (!container) return;
 
       const rect = container.getBoundingClientRect();
@@ -107,7 +107,7 @@ const AboutTechPresetsPage: NextPage = () => {
     };
 
     const handleMouseUp = () => {
-      sidebarDrag.current = false;
+      sidebarDragRef.current = false;
       window.document.documentElement.style.cursor = "";
       window.document.body.style.pointerEvents = "";
     };
@@ -363,6 +363,7 @@ const AboutTechPresetsPage: NextPage = () => {
                         {Array.from({ length: 6 }).map((_, i) =>
                           !selectedPosition || selectedPosition === i + 1 ? (
                             <ActionButton
+                              // eslint-disable-next-line @eslint-react/no-array-index-key -- The six preset slots have fixed positional identities.
                               key={i}
                               onClick={() =>
                                 setSelectedPosition(
@@ -381,6 +382,7 @@ const AboutTechPresetsPage: NextPage = () => {
                             />
                           ) : (
                             <RunCommandButton
+                              // eslint-disable-next-line @eslint-react/no-array-index-key -- The six preset slots have fixed positional identities.
                               key={i}
                               command="swap"
                               args={[
@@ -443,11 +445,11 @@ const AboutTechPresetsPage: NextPage = () => {
         </Section>
 
         {split && (
-          <div className="flex" ref={sidebarContainer}>
+          <div className="flex" ref={sidebarContainerRef}>
             <div
               className="group flex cursor-ew-resize items-center justify-center px-2 py-4 select-none"
               onMouseDown={() => {
-                sidebarDrag.current = true;
+                sidebarDragRef.current = true;
                 window.document.documentElement.style.cursor = "ew-resize";
                 window.document.body.style.pointerEvents = "none";
               }}
@@ -464,7 +466,7 @@ const AboutTechPresetsPage: NextPage = () => {
                   consent="twitch"
                   className="aspect-video"
                 >
-                  <Twitch channel="alveussanctuary" />
+                  <Twitch channel="alveus" />
                 </Consent>
               )}
               {embed === "youtube" && (
