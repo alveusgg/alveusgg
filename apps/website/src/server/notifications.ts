@@ -1,3 +1,5 @@
+import { TRPCError } from "@trpc/server";
+
 import { type Notification, prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
@@ -46,6 +48,35 @@ function getNotificationExpiration(
   } else {
     const now = new Date();
     return new Date(now.getTime() + tagConfig.ttl * 1000);
+  }
+}
+
+export async function rejectDuplicateNotification(
+  data: CreateNotificationData,
+) {
+  const previous = await prisma.notification.findFirst({
+    where: { createdAt: { gt: new Date(Date.now() - 5 * 60 * 1000) } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+
+  if (
+    previous &&
+    (previous.title || "") === (data.title || "") &&
+    previous.message === (data.text || "") &&
+    (previous.linkUrl || "") === (data.linkUrl || "") &&
+    previous.imageUrl === (data.imageUrl || null) &&
+    // Intentionally ignore the VOD URL when checking for duplicates, as a duplicate Twitch command will have a new timestamp
+    previous.tag === data.tag &&
+    previous.scheduledStartAt?.getTime() === data.scheduledStartAt?.getTime() &&
+    previous.scheduledEndAt?.getTime() === data.scheduledEndAt?.getTime() &&
+    previous.isPush === (data.isPush ?? false) &&
+    previous.isDiscord === (data.isDiscord ?? false)
+  ) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message:
+        "An identical notification was just sent. Wait five minutes before sending it again.",
+    });
   }
 }
 
