@@ -1,7 +1,6 @@
 import { DateTime } from "luxon";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
 import type { Notification } from "@alveusgg/database";
@@ -13,6 +12,8 @@ import {
   getNotificationVod,
 } from "@/utils/notifications";
 
+import useResettableState from "@/hooks/resettable";
+
 import { NotificationIcon } from "@/components/notifications/NotificationIcon";
 
 export function NotificationEntry({
@@ -22,10 +23,11 @@ export function NotificationEntry({
   notification: Notification;
   inline?: boolean;
 }) {
-  const [showImage, setShowImage] = useState(!!notification.imageUrl);
-  useEffect(() => {
-    setShowImage(!!notification.imageUrl);
-  }, [notification.imageUrl]);
+  // Show the image again whenever the notification's image changes
+  const [showImage, setShowImage] = useResettableState(
+    !!notification.imageUrl,
+    notification.imageUrl,
+  );
 
   const showVod = !!getNotificationVod(notification);
 

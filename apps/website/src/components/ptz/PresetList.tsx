@@ -30,6 +30,7 @@ import { sortPresets } from "@/utils/sort-presets";
 import { camelToKebab } from "@/utils/string-case";
 import { trpc } from "@/utils/trpc";
 
+import useResettableState from "@/hooks/resettable";
 import useLocalStorage from "@/hooks/storage";
 import useSubscriberAccess from "@/hooks/subscription";
 import useTooltip from "@/hooks/tooltip";
@@ -123,7 +124,11 @@ const ZoomControl = ({
   direction: ZoomDirection;
   levels: readonly string[];
 }) => {
-  const { mutate: runCommand, status } = trpc.stream.runCommand.useMutation();
+  const {
+    mutate: runCommand,
+    status,
+    reset,
+  } = trpc.stream.runCommand.useMutation();
   const isPending = status === "pending";
 
   const [value, setValue] = useState("");
@@ -138,30 +143,19 @@ const ZoomControl = ({
     [runCommand, camera],
   );
 
-  const [statusText, setStatusText] = useState<string>();
+  const statusText = {
+    idle: undefined,
+    pending: "Sending command...",
+    success: "Command sent!",
+    error: "Error sending command",
+  }[status];
+
+  // Clear the status text a moment after the command finishes
   useEffect(() => {
-    if (status === "idle") {
-      setStatusText(undefined);
-      return;
-    }
-
-    if (status === "pending") {
-      setStatusText("Sending command...");
-      return;
-    }
-
-    if (status === "success") {
-      setStatusText("Command sent!");
-      const timeout = setTimeout(() => setStatusText(undefined), 2000);
-      return () => clearTimeout(timeout);
-    }
-
-    if (status === "error") {
-      setStatusText("Error sending command");
-      const timeout = setTimeout(() => setStatusText(undefined), 2000);
-      return () => clearTimeout(timeout);
-    }
-  }, [status]);
+    if (status !== "success" && status !== "error") return;
+    const timeout = setTimeout(reset, 2000);
+    return () => clearTimeout(timeout);
+  }, [status, reset]);
 
   const tooltip = useTooltip({
     content: statusText ?? `Zoom ${direction}`,
@@ -302,7 +296,9 @@ const PresetList = ({
   camera: Camera;
   zoom?: boolean;
 }) => {
-  const [search, setSearch] = useState("");
+  // Reset the search presets when the selected camera changes
+  const [search, setSearch] = useResettableState("", camera);
+
   const [view, setView] = useLocalStorage<PresetView>(
     "presets:view",
     useMemo(() => z.enum(["list", "map"]), []),
@@ -311,9 +307,6 @@ const PresetList = ({
   const searchClean = search.trim().toLowerCase();
 
   useEffect(() => {
-    // Reset the search presets when the selected camera changes
-    setSearch("");
-
     // Reset the view to list if a non-PTZ camera is selected
     if (!isCameraPTZ(cameras[camera])) {
       setView("list");

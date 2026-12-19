@@ -1,5 +1,5 @@
 import { keepPreviousData } from "@tanstack/react-query";
-import { type HTMLProps, useEffect, useState } from "react";
+import { type HTMLProps, useEffect, useMemo, useState } from "react";
 
 import type { CalendarEvent } from "@alveusgg/database";
 
@@ -10,6 +10,38 @@ import { classes } from "@/utils/classes";
 import { formatDateTimeRelative } from "@/utils/datetime";
 import { DATETIME_ALVEUS_ZONE } from "@/utils/timezone";
 import { trpc } from "@/utils/trpc";
+
+// Keep the current event unless the upcoming one has changed,
+// as the objects from the query are new on every refresh
+const getStableEvent = (
+  event: CalendarEvent | undefined,
+  events: CalendarEvent[] | undefined,
+) => {
+  if (!events) return event;
+
+  const upcoming = events.find(channels.alveus.calendarEventFilter);
+  if (!upcoming) {
+    return undefined;
+  }
+
+  const hasChanged =
+    !event ||
+    Object.entries(upcoming).some(([key, value]) => {
+      if (!(key in event)) return true;
+      const val = event[key as keyof CalendarEvent];
+
+      // Handle dates as they are objects
+      if (value instanceof Date && val instanceof Date) {
+        return value.getTime() !== val.getTime();
+      }
+      return value !== val;
+    });
+  if (hasChanged) {
+    return upcoming;
+  }
+
+  return event;
+};
 
 const Event = ({ className, ...props }: HTMLProps<HTMLDivElement>) => {
   // Set the range for upcoming events to the next 3 days
@@ -37,31 +69,11 @@ const Event = ({ className, ...props }: HTMLProps<HTMLDivElement>) => {
 
   // Ensure we hold a stable reference to the event
   const [event, setEvent] = useState<CalendarEvent>();
-  useEffect(() => {
-    if (!events) return;
-
-    const upcoming = events.find(channels.alveus.calendarEventFilter);
-    if (!upcoming) {
-      setEvent(undefined);
-      return;
-    }
-
-    const hasChanged =
-      !event ||
-      Object.entries(upcoming).some(([key, value]) => {
-        if (!(key in event)) return true;
-        const val = event[key as keyof CalendarEvent];
-
-        // Handle dates as they are objects
-        if (value instanceof Date && val instanceof Date) {
-          return value.getTime() !== val.getTime();
-        }
-        return value !== val;
-      });
-    if (hasChanged) {
-      setEvent(upcoming);
-    }
-  }, [events, event]);
+  const stableEvent = useMemo(
+    () => getStableEvent(event, events),
+    [event, events],
+  );
+  if (stableEvent !== event) setEvent(stableEvent);
 
   if (!event) return null;
 

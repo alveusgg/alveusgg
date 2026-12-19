@@ -149,6 +149,7 @@ const ConsentDialog = ({ context }: { context: ConsentContext }) => {
 
     // If the user has interacted, track it
     if (interacted) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Waits for the stored consent to load, then checks the browser's privacy signals before opening the dialog.
       setHasInteracted(true);
       return;
     }
@@ -300,6 +301,7 @@ export const ConsentProvider = ({ children }: { children: ReactNode }) => {
     if (raw) {
       const partial = safePartialConsent(safeJSONParse(raw));
       if (Object.keys(partial).length) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- Stored consent is only available in the browser, after hydration.
         setConsent((prev: Consent) => Object.freeze({ ...prev, ...partial }));
         setInteracted(true);
         setLoaded(true);

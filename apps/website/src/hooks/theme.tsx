@@ -43,6 +43,7 @@ const useTheme = () => {
   const [theme, setTheme] = useState<"light" | "dark">();
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- The saved theme is only known in the browser, after hydration.
     setTheme(getTheme());
   }, []);
 

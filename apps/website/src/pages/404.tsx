@@ -35,6 +35,7 @@ const useRandomAmbassador = () => {
     setKey(keys[randomIndex]!);
   }, []);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Picking at random after hydration keeps the first render the same as the server's.
     pick();
   }, [pick]);
 
