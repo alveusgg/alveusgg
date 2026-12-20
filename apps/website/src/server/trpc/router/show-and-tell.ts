@@ -6,6 +6,7 @@ import { env } from "@/env";
 import {
   createPost,
   deletePost,
+  getGiveAnHourStats,
   getMapFeatures,
   getPublicPostById,
   getPublicPosts,
@@ -15,6 +16,7 @@ import {
   showAndTellCreateInputSchema,
   showAndTellUpdateInputSchema,
   updatePost,
+  uploadPrefix,
 } from "@/server/db/show-and-tell";
 import {
   protectedProcedure,
@@ -30,8 +32,6 @@ import { getClientIp, limit } from "@/server/utils/rate-limit";
 
 import { notEmpty } from "@/utils/helpers";
 import { extractInfoFromMapFeatures } from "@/utils/locations";
-
-const uploadPrefix = "show-and-tell/";
 
 const entriesPerPage = 10;
 
@@ -74,6 +74,17 @@ export const showAndTellRouter = router({
       const minutes = await getVolunteeringMinutes(input);
       return Math.round(minutes / 60);
     }),
+
+  getGiveAnHourStats: publicProcedure
+    .input(
+      z.object({
+        ranges: z
+          .array(z.object({ start: z.date(), end: z.date() }))
+          .min(1)
+          .max(12),
+      }),
+    )
+    .query(({ input }) => getGiveAnHourStats(input)),
 
   create: publicProcedure
     .input(showAndTellCreateInputSchema)

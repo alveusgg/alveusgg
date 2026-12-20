@@ -19,8 +19,7 @@ import { createImageUrl } from "@/utils/image";
 import { extractColorFromImage } from "@/utils/process-image";
 import { SLUG_PATTERN, convertToSlug } from "@/utils/slugs";
 import { type RouterInputs, type RouterOutputs, trpc } from "@/utils/trpc";
-
-import useFileUpload from "@/hooks/files/upload";
+import makeFileUploader from "@/utils/upload";
 
 import { MessageBox } from "@/components/shared/MessageBox";
 import { Button, defaultButtonClasses } from "@/components/shared/form/Button";
@@ -58,7 +57,7 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
 
   const [error, setError] = useState<string | null>(null);
 
-  const upload = useFileUpload<ImageMimeType>(
+  const upload = makeFileUploader<ImageMimeType>(
     (signature) => createFileUpload.mutateAsync(signature),
     { allowedFileTypes: imageMimeTypes },
   );
@@ -92,9 +91,10 @@ export function RoundsCheckForm({ action, check }: RoundsCheckFormProps) {
 
   const [name, setName] = useState(check?.name || "");
   const [imageType, setImageType] = useState<ActiveAmbassadorKey | "custom">(
-    check?.ambassador && isActiveAmbassadorKey(check.ambassador)
-      ? check.ambassador
-      : "custom",
+    () =>
+      check?.ambassador && isActiveAmbassadorKey(check.ambassador)
+        ? check.ambassador
+        : "custom",
   );
 
   const handleSubmit = useCallback(

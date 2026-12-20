@@ -6,6 +6,7 @@ import { env } from "@/env";
 
 import { type Context } from "@/server/trpc/context";
 import { checkIsSuperUserSession, checkPermissions } from "@/server/utils/auth";
+import { verifyQStashSignature } from "@/server/utils/queue";
 import timingSafeCompareString from "@/server/utils/timing-safe-compare-string";
 
 import type { PermissionConfig } from "@/data/permissions";
@@ -122,7 +123,7 @@ const isAuthedSharedKey = t.middleware(({ ctx, next }) => {
     type !== "ApiKey" ||
     !key ||
     !env.TRPC_API_SHARED_KEY.some((sharedKey) =>
-      timingSafeCompareString(sharedKey, key),
+      timingSafeCompareString(sharedKey.key, key),
     )
   ) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
@@ -136,3 +137,19 @@ const isAuthedSharedKey = t.middleware(({ ctx, next }) => {
 export const sharedKeyProcedure = t.procedure
   .use(logMutations)
   .use(isAuthedSharedKey);
+
+/**
+ * Reusable middleware to ensure
+ * the request comes from QStash with a verified signature
+ */
+const isAuthedQueue = t.middleware(async ({ ctx, next }) => {
+  if (!(await verifyQStashSignature(ctx.req))) {
+    throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  return next({ ctx });
+});
+
+/**
+ * Protected procedure
+ **/
+export const queueProcedure = t.procedure.use(logMutations).use(isAuthedQueue);

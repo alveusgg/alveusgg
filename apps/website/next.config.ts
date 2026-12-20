@@ -551,13 +551,13 @@ const config: NextConfig = {
     },
     {
       source: "/live/youtube",
-      destination: "https://www.youtube.com/AlveusSanctuary/live",
+      destination: "https://www.youtube.com/@Alveus/live",
       permanent: true,
     },
     // Handled by app/live/youtube/chat/route.ts as the link changes with each stream
     // {
     //   source: "/live/youtube",
-    //   destination: "https://www.youtube.com/AlveusSanctuary/live/chat",
+    //   destination: "https://www.youtube.com/@Alveus/live/chat",
     //   permanent: true,
     // },
     {
@@ -572,6 +572,13 @@ const config: NextConfig = {
         destination: `https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=${id}`,
         permanent: true,
       })),
+  ],
+  rewrites: async () => [
+    // Legacy short link prefix
+    {
+      source: "/l/:slug*",
+      destination: "/go/:slug*",
+    },
   ],
   headers: async () =>
     [

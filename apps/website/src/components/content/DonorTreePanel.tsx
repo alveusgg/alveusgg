@@ -57,9 +57,7 @@ const TreeImageNode = ({ data }: NodeProps<Node<ImageData>>) => {
   // image, keep it mounted even after zooming back out — there's no benefit to
   // tearing it down and re-fetching it next time they zoom in.
   const [showFullRes, setShowFullRes] = useState(false);
-  useEffect(() => {
-    if (crossedThreshold) setShowFullRes(true);
-  }, [crossedThreshold]);
+  if (crossedThreshold && !showFullRes) setShowFullRes(true);
 
   return (
     <div
@@ -164,7 +162,7 @@ const PanelMinZoom = ({
         )
       : null,
   );
-  const prevFitZoom = useRef<number | null>(null);
+  const prevFitZoomRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!fitZoom) return;
@@ -174,11 +172,12 @@ const PanelMinZoom = ({
       // Re-fit if the panel grew past the current zoom, or if the user was
       // sitting at the old floor (fully zoomed out) when the panel resized.
       const wasAtFloor =
-        prevFitZoom.current !== null && zoom <= prevFitZoom.current + 1e-4;
+        prevFitZoomRef.current !== null &&
+        zoom <= prevFitZoomRef.current + 1e-4;
       if (zoom < fitZoom - 1e-6 || wasAtFloor)
         reactFlow.fitView({ duration: 0 });
     }
-    prevFitZoom.current = fitZoom;
+    prevFitZoomRef.current = fitZoom;
   }, [fitZoom, reactFlow, onChange, active]);
 
   return null;
@@ -247,10 +246,11 @@ export default function DonorTreePanel({
   // current tree, so returning to it shows the tree fitted (matching the old
   // remount-on-switch behaviour) rather than wherever it was last left. This
   // runs while the panel is off-screen, so there's no visible jump.
-  const wasCurrent = useRef(current);
+  const wasCurrentRef = useRef(current);
   useEffect(() => {
-    if (wasCurrent.current && !current && flow) flow.fitView({ duration: 0 });
-    wasCurrent.current = current;
+    if (wasCurrentRef.current && !current && flow)
+      flow.fitView({ duration: 0 });
+    wasCurrentRef.current = current;
   }, [current, flow]);
 
   // Only the visible tree carries its ~420 annotation nodes (each with a

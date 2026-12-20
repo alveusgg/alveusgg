@@ -17,7 +17,7 @@ import { donationsRouter } from "./donations";
 import { formsRouter } from "./forms";
 import { notificationsRouter } from "./notifications";
 import { pushSubscriptionRouter } from "./push/subscription";
-import { shortLinksRouter } from "./short-links";
+import { queueTasksRouter } from "./queue-tasks";
 import { showAndTellRouter } from "./show-and-tell";
 import { streamRouter } from "./stream";
 import { wishlistRouter } from "./wishlist";
@@ -42,7 +42,7 @@ export const appRouter = router({
   forms: formsRouter,
   notifications: notificationsRouter,
   pushSubscription: pushSubscriptionRouter,
-  shortLinks: shortLinksRouter,
+  queueTasks: queueTasksRouter,
   showAndTell: showAndTellRouter,
   stream: streamRouter,
 });

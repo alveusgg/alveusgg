@@ -14,6 +14,7 @@ import {
 import { classes } from "@/utils/classes";
 
 import type { Pixel } from "@/hooks/pixels";
+import useResettableState from "@/hooks/resettable";
 
 import Box from "@/components/content/Box";
 import Pixels from "@/components/institute/Pixels";
@@ -35,14 +36,12 @@ const PixelsSearch = ({
   const { query, replace, isReady } = useRouter();
 
   // Sync search state with URL query on mount and query changes
-  const [search, setSearchState] = useState("");
-  useEffect(() => {
-    setSearchState(typeof query.s === "string" ? query.s : "");
-  }, [query.s]);
+  const querySearch = typeof query.s === "string" ? query.s : "";
+  const [search, setSearch] = useResettableState(querySearch);
 
-  const setSearch = (value: string) => {
+  const updateSearch = (value: string) => {
     // Update local state immediately for responsive UI
-    setSearchState(value);
+    setSearch(value);
 
     if (!isReady) return;
 
@@ -206,7 +205,7 @@ const PixelsSearch = ({
       >
         <button
           type="button"
-          onClick={() => setSearch("")}
+          onClick={() => updateSearch("")}
           title="Clear search"
           className="peer absolute inset-y-0 left-0 z-20 rounded-xl p-3 transition-colors hover:bg-alveus-green disabled:pointer-events-none"
           disabled={!search.length}
@@ -221,7 +220,7 @@ const PixelsSearch = ({
         <Input
           type="text"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => updateSearch(e.target.value)}
           placeholder="Search for pixels by Twitch username or donation email..."
           className="shrink grow rounded-xl py-3 pl-10 font-mono text-xs transition-[padding] outline-none peer-hover:pl-12 placeholder:text-alveus-tan/75 sm:text-sm"
         />

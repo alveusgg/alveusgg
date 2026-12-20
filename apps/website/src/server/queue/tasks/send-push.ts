@@ -6,7 +6,7 @@ import { env } from "@/env";
 
 import { updateNotificationPushStatus } from "@/server/db/notifications";
 import { markPushSubscriptionAsDeleted } from "@/server/db/push-subscriptions";
-import { createTokenProtectedApiHandler } from "@/server/utils/api";
+import { createQueueTask } from "@/server/utils/queue";
 import { sendWebPushNotification } from "@/server/web-push";
 import {
   WEB_PUSH_MAX_TTL,
@@ -23,12 +23,6 @@ import {
 
 import type { NotificationPayload } from "@/utils/notification-payload";
 
-export const config = {
-  maxDuration: 60, // 60 Seconds is the maximum duration allowed in Hobby Plan
-};
-
-export type SendPushOptions = z.infer<typeof sendPushSchema>;
-
 const sendPushSchema = z.object({
   attempt: z.number().optional(),
   notificationId: z.cuid(),
@@ -44,9 +38,9 @@ const sendPushSchema = z.object({
     .transform((value) => value as NotificationUrgency),
 });
 
-export default createTokenProtectedApiHandler(
-  sendPushSchema,
-  async (options) => {
+export const sendPushTask = createQueueTask({
+  schema: sendPushSchema,
+  action: async (options) => {
     let delivered = false;
     let expired = false;
 
@@ -171,4 +165,4 @@ export default createTokenProtectedApiHandler(
 
     return true;
   },
-);
+});

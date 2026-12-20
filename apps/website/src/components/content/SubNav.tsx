@@ -109,6 +109,7 @@ const SubNavBar = ({ links }: { links: SubNavLink[] }) => {
       frame = requestAnimationFrame(update);
     };
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- Measures where the page is scrolled to, which needs the rendered page.
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);

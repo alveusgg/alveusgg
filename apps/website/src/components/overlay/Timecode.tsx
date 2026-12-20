@@ -15,6 +15,7 @@ const Timecode = ({ className }: { className?: string }) => {
       setBits((minutes * 60 + seconds).toString(2).padStart(12, "0").split(""));
     };
 
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- The timecode depends on the current time, so it starts after hydration.
     update();
     const interval = setInterval(update, 250);
     return () => clearInterval(interval);

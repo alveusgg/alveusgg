@@ -36,7 +36,9 @@ const DonateSuccessPage: NextPage = () => {
   useEffect(() => {
     if (!router.isReady) return;
     if (!orderId || !itemId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- The router can be ready on the first client render but not on the server, so this waits for hydration.
       setError("This link is missing the PayPal order details.");
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- See above comment
       setState("error");
       return;
     }

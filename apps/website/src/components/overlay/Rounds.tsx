@@ -188,6 +188,11 @@ const Check = ({
   );
 };
 
+const isNight = () => {
+  const now = DateTime.now().setZone(DATETIME_ALVEUS_ZONE);
+  return now.hour < 6 || now.hour >= 18;
+};
+
 const RoundsOverlayContent = ({
   checks,
   timing = {
@@ -204,14 +209,12 @@ const RoundsOverlayContent = ({
   scale?: { from: number; to: number };
 }) => {
   // Determine which background animation to use based on time of day
-  const [night, setNight] = useState(false);
+  const [night, setNight] = useState(isNight);
   useEffect(() => {
     const update = () => {
-      const now = DateTime.now().setZone(DATETIME_ALVEUS_ZONE);
-      setNight(now.hour < 6 || now.hour >= 18);
+      setNight(isNight());
     };
 
-    update();
     const interval = setInterval(update, 15_000);
     return () => clearInterval(interval);
   }, []);

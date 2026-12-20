@@ -108,6 +108,7 @@ const useGrouped = <T, O extends Options<T>, I extends ObjectKey<O>>({
   }, [calcState, options]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- The URL hash is only known in the browser, after hydration.
     anchor();
     window.addEventListener("hashchange", anchor);
     return () => window.removeEventListener("hashchange", anchor);

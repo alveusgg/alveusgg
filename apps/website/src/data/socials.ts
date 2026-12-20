@@ -13,13 +13,18 @@ const socials = {
     live: true,
   },
   instagram: {
-    link: "https://www.instagram.com/alveussanctuary",
+    link: "https://www.instagram.com/alveus",
     title: "Instagram",
     live: false,
   },
   twitter: {
     link: "https://x.com/AlveusSanctuary",
     title: "X (Twitter)",
+    live: false,
+  },
+  bluesky: {
+    link: "https://bsky.app/profile/alveussanctuary.org",
+    title: "Bluesky",
     live: false,
   },
   facebook: {
@@ -38,7 +43,7 @@ const socials = {
     live: false,
   },
   youtube: {
-    link: "https://www.youtube.com/AlveusSanctuary",
+    link: "https://www.youtube.com/@Alveus",
     title: "YouTube",
     live: true,
   },

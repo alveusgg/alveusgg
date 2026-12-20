@@ -1,10 +1,4 @@
-import {
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useMemo } from "react";
 
 import { type RouterInputs, trpc } from "@/utils/trpc";
 
@@ -41,8 +35,11 @@ const RunCommandButton = ({
 }: RunCommandButtonProps) => {
   const { hasScopes, subscription } = useSubscriberAccess(subOnly);
 
-  const { mutateAsync: runCommand, status } =
-    trpc.stream.runCommand.useMutation();
+  const {
+    mutateAsync: runCommand,
+    status,
+    reset,
+  } = trpc.stream.runCommand.useMutation();
   const onClickRun = useCallback(async () => {
     await runCommand({
       command,
@@ -51,34 +48,19 @@ const RunCommandButton = ({
     onClick?.();
   }, [runCommand, command, args, onClick]);
 
-  const [statusText, setStatusText] = useState<string>();
+  const statusText = {
+    idle: undefined,
+    pending: "Sending command...",
+    success: "Command sent!",
+    error: "Error sending command",
+  }[status];
+
+  // Clear the status text a moment after the command finishes
   useEffect(() => {
-    if (status === "idle") {
-      setStatusText(undefined);
-      return;
-    }
-
-    if (status === "pending") {
-      setStatusText("Sending command...");
-      return;
-    }
-
-    if (status === "success") {
-      setStatusText("Command sent!");
-      const timeout = setTimeout(() => {
-        setStatusText(undefined);
-      }, 2000);
-      return () => clearTimeout(timeout);
-    }
-
-    if (status === "error") {
-      setStatusText("Error sending command");
-      const timeout = setTimeout(() => {
-        setStatusText(undefined);
-      }, 2000);
-      return () => clearTimeout(timeout);
-    }
-  }, [status]);
+    if (status !== "success" && status !== "error") return;
+    const timeout = setTimeout(reset, 2000);
+    return () => clearTimeout(timeout);
+  }, [status, reset]);
 
   const textTooltip = tooltip?.text ?? "Run command";
   const previewTooltip = useMemo(

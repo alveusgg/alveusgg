@@ -36,16 +36,34 @@ const listOfSchema = (schema) =>
     return items;
   });
 
+/**
+ * Comma-separated list of `<label>:<base64 32-byte key>` entries with unique labels, parsed in order.
+ *
+ * @param {string} name What the label is called in error messages, e.g. `key id`
+ */
+const labeledKeysSchema = (name) =>
+  z
+    .string()
+    .regex(
+      /^[a-z0-9]{1,16}:[A-Za-z0-9+/]{43}=(,[a-z0-9]{1,16}:[A-Za-z0-9+/]{43}=)*$/,
+      `Must be a comma-separated list of <${name}>:<base64 32-byte key>`,
+    )
+    .transform((val) =>
+      val.split(",").map((entry) => {
+        const [label = "", key = ""] = entry.split(":");
+        return { label, key };
+      }),
+    )
+    .refine(
+      (keys) => new Set(keys.map(({ label }) => label)).size === keys.length,
+      `Each ${name} must be unique`,
+    );
+
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
     DATA_ENCRYPTION_PASSPHRASE: z.string().length(32),
-    DATA_ENCRYPTION_KEYS: z
-      .string()
-      .regex(
-        /^[a-z0-9]{1,16}:[A-Za-z0-9+/]{43}=(,[a-z0-9]{1,16}:[A-Za-z0-9+/]{43}=)*$/,
-        "Must be a comma-separated list of <key id>:<base64 32-byte key>",
-      ),
+    DATA_ENCRYPTION_KEYS: labeledKeysSchema("key id"),
     DATA_BLIND_INDEX_KEY: z
       .string()
       .regex(/^[A-Za-z0-9+/]{43}=$/, "Must be a base64 32-byte key"),
@@ -71,7 +89,6 @@ export const env = createEnv({
     TWITCH_EXCLUDED_CLIPS: listOfSchema(z.string()).optional(),
     // The Twitch account that posts chat alerts, AlveusGG if unset
     TWITCH_ALERTS_USER_ID: z.string().optional(),
-    ACTION_API_SECRET: z.string(),
     CRON_SECRET: z.string().optional(),
     WEATHER_API_KEY: z.string().optional(),
     WEATHER_STATION_ID: z.string().optional(),
@@ -93,6 +110,13 @@ export const env = createEnv({
     FILE_STORAGE_PATH_STYLE: z.stringbool().optional().default(false),
     UPSTASH_QSTASH_URL: z.url().optional(),
     UPSTASH_QSTASH_KEY: z.string().optional(),
+    // Required when using QStash, to verify requests are from QStash
+    UPSTASH_QSTASH_CURRENT_SIGNING_KEY: process.env.UPSTASH_QSTASH_URL
+      ? z.string().min(1)
+      : z.string().optional(),
+    UPSTASH_QSTASH_NEXT_SIGNING_KEY: process.env.UPSTASH_QSTASH_URL
+      ? z.string().min(1)
+      : z.string().optional(),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     REDIS_URL: z.string().optional(),
@@ -123,7 +147,8 @@ export const env = createEnv({
     CF_STREAM_KEY_JWK: z.string().optional(),
     CF_STREAM_LOLA_VIDEO_ID: z.string().optional(),
     CF_STREAM_HOST: z.string().optional(),
-    TRPC_API_SHARED_KEY: listOfSchema(z.string()).default([]),
+    TRPC_API_SHARED_KEY: labeledKeysSchema("label").default([]),
+    DONATIONS_MANAGER_API_KEY_LABEL: z.string().min(1).optional(),
     PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL: z.url().optional(),
     SENTRY_DSN: z.url().optional(),
     NEON_CRM_ORG_ID: z
@@ -221,7 +246,6 @@ export const env = createEnv({
     OAUTH_CLIENTS_JSON: process.env.OAUTH_CLIENTS_JSON,
     TWITCH_EXCLUDED_CLIPS: process.env.TWITCH_EXCLUDED_CLIPS,
     TWITCH_ALERTS_USER_ID: process.env.TWITCH_ALERTS_USER_ID,
-    ACTION_API_SECRET: process.env.ACTION_API_SECRET,
     CRON_SECRET: process.env.CRON_SECRET,
     WEATHER_API_KEY: process.env.WEATHER_API_KEY,
     WEATHER_STATION_ID: process.env.WEATHER_STATION_ID,
@@ -239,6 +263,10 @@ export const env = createEnv({
     FILE_STORAGE_PATH_STYLE: process.env.FILE_STORAGE_PATH_STYLE,
     UPSTASH_QSTASH_URL: process.env.UPSTASH_QSTASH_URL,
     UPSTASH_QSTASH_KEY: process.env.UPSTASH_QSTASH_KEY,
+    UPSTASH_QSTASH_CURRENT_SIGNING_KEY:
+      process.env.UPSTASH_QSTASH_CURRENT_SIGNING_KEY,
+    UPSTASH_QSTASH_NEXT_SIGNING_KEY:
+      process.env.UPSTASH_QSTASH_NEXT_SIGNING_KEY,
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     REDIS_URL: process.env.REDIS_URL,
@@ -264,7 +292,9 @@ export const env = createEnv({
     CF_STREAM_KEY_JWK: process.env.CF_STREAM_KEY_JWK,
     CF_STREAM_LOLA_VIDEO_ID: process.env.CF_STREAM_LOLA_VIDEO_ID,
     CF_STREAM_HOST: process.env.CF_STREAM_HOST,
-    TRPC_API_SHARED_KEY: process.env.TRPC_API_SHARED_KEY,
+    TRPC_API_SHARED_KEY: process.env.TRPC_API_SHARED_KEY || undefined,
+    DONATIONS_MANAGER_API_KEY_LABEL:
+      process.env.DONATIONS_MANAGER_API_KEY_LABEL || undefined,
     PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL:
       process.env.PIXELS_AUDIT_LOG_DISCORD_WEBHOOK_URL,
     SENTRY_DSN: process.env.SENTRY_DSN,

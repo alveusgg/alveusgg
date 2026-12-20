@@ -411,9 +411,7 @@ async function renamePixels(
     ),
   );
 
-  // The donations worker only knows one key, the first one in the list
-  const [sharedKey] = env.TRPC_API_SHARED_KEY;
-  if (env.NEXT_PUBLIC_DONATIONS_MANAGER_URL && sharedKey) {
+  if (env.NEXT_PUBLIC_DONATIONS_MANAGER_URL) {
     const doesAffectLiveMural = affectedMurals
       .values()
       .some((muralId) => murals[muralId].type === "live");
@@ -422,22 +420,38 @@ async function renamePixels(
       // Trigger a rebuild of the dynamic mural cache, without delaying the
       // response but making sure the request isn't cut off after it
       waitUntil(
-        fetch(`${env.NEXT_PUBLIC_DONATIONS_MANAGER_URL}/pixels/resync`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `ApiKey ${sharedKey}`,
-          },
-        })
-          .then((res) => {
-            if (!res.ok) {
-              throw new Error(`Mural resync responded with ${res.status}`);
-            }
-          })
-          .catch((err) => {
-            console.error("[pixels] mural resync failed", err);
-            captureException(err);
-          }),
+        (async () => {
+          const label = env.DONATIONS_MANAGER_API_KEY_LABEL;
+          if (!label) {
+            throw new Error("DONATIONS_MANAGER_API_KEY_LABEL is not set");
+          }
+
+          const sharedKey = env.TRPC_API_SHARED_KEY.find(
+            (entry) => entry.label === label,
+          );
+          if (!sharedKey) {
+            throw new Error(
+              "DONATIONS_MANAGER_API_KEY_LABEL does not match a TRPC_API_SHARED_KEY label",
+            );
+          }
+
+          const response = await fetch(
+            `${env.NEXT_PUBLIC_DONATIONS_MANAGER_URL}/pixels/resync`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `ApiKey ${sharedKey.key}`,
+              },
+            },
+          );
+          if (!response.ok) {
+            throw new Error(`Mural resync responded with ${response.status}`);
+          }
+        })().catch((err) => {
+          console.error("[pixels] mural resync failed", err);
+          captureException(err);
+        }),
       );
     }
   }

@@ -186,6 +186,7 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- Shuffling after hydration keeps the first render the same as the server's.
     setRandomClips(shuffled);
   }, [clips]);
 
@@ -199,12 +200,12 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
   }, [clips.length]);
 
   // As a fallback, set a timer for 150% of the duration of the clip
-  const fallbackTimer = useRef<NodeJS.Timeout>(null);
+  const fallbackTimerRef = useRef<NodeJS.Timeout>(null);
   useEffect(() => {
     if (!clip) return;
 
-    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-    fallbackTimer.current = setTimeout(
+    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    fallbackTimerRef.current = setTimeout(
       () => increment(),
       clip.duration * 1000 * 1.5,
     );
@@ -212,49 +213,49 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
 
   // As soon as the clip loads, start a timer for when the clip ends
   // Also, after a short while, move the details above the clip
-  const loadedTimer = useRef<NodeJS.Timeout>(null);
-  const detailsTimer = useRef<NodeJS.Timeout>(null);
+  const loadedTimerRef = useRef<NodeJS.Timeout>(null);
+  const detailsTimerRef = useRef<NodeJS.Timeout>(null);
   const onLoad = useCallback(() => {
     if (!clip) return;
 
     // We can clear the fallback timer as the clip has loaded
-    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
+    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
 
-    if (loadedTimer.current) clearTimeout(loadedTimer.current);
-    loadedTimer.current = setTimeout(
+    if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
+    loadedTimerRef.current = setTimeout(
       () => increment(),
       clip.duration * 1000 + 2 * 1000, // Fudge factor of 2 seconds for clip loading
     );
 
     // After 1s overlay the clip details, and 10s later place them above the clip
-    if (detailsTimer.current) clearTimeout(detailsTimer.current);
-    detailsTimer.current = setTimeout(() => {
+    if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
+    detailsTimerRef.current = setTimeout(() => {
       setDetails("overlay");
 
-      detailsTimer.current = setTimeout(() => {
+      detailsTimerRef.current = setTimeout(() => {
         setDetails("above");
       }, 10000);
     }, 1000);
   }, [clip, increment]);
 
   // If the clip fails to load, show another after 2 seconds
-  const errorTimer = useRef<NodeJS.Timeout>(null);
+  const errorTimerRef = useRef<NodeJS.Timeout>(null);
   const onError = useCallback(() => {
     // Clear any other timers
-    if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-    if (loadedTimer.current) clearTimeout(loadedTimer.current);
+    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
 
-    if (errorTimer.current) clearTimeout(errorTimer.current);
-    errorTimer.current = setTimeout(() => increment(), 2000);
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
+    errorTimerRef.current = setTimeout(() => increment(), 2000);
   }, [increment]);
 
   // When we unmount, clear all timers
   useEffect(
     () => () => {
-      if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-      if (loadedTimer.current) clearTimeout(loadedTimer.current);
-      if (detailsTimer.current) clearTimeout(detailsTimer.current);
-      if (errorTimer.current) clearTimeout(errorTimer.current);
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+      if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
+      if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
     },
     [],
   );
@@ -290,10 +291,10 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
 
         if (command === "!nextclip" || command === "!skipclip") {
           // Reset all the timers as we're moving to a new clip immediately
-          if (fallbackTimer.current) clearTimeout(fallbackTimer.current);
-          if (loadedTimer.current) clearTimeout(loadedTimer.current);
-          if (detailsTimer.current) clearTimeout(detailsTimer.current);
-          if (errorTimer.current) clearTimeout(errorTimer.current);
+          if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+          if (loadedTimerRef.current) clearTimeout(loadedTimerRef.current);
+          if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
+          if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
           increment();
         }
       },

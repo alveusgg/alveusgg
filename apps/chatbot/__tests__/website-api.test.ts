@@ -1,13 +1,32 @@
+import { deserialize, serialize } from "superjson";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { ApiError, fetchApi } from "@/website-api";
+import { ApiError } from "@/website-api";
+import { createNotification } from "@/website-api/notifications";
 
-vi.mock("@/env", () => ({ env: { API_SECRET: "test-api-secret" } }));
+vi.mock("@/env", () => ({
+  env: {
+    SITE_URL: "https://website.example",
+    SHARED_KEY: "test-shared-key",
+  },
+}));
 
-const url = new URL(
-  "https://website.example/api/notifications/create-notification",
-);
 const fetchMock = vi.fn<typeof fetch>();
+
+const send = () => createNotification({ tag: "stream" });
+
+function trpcErrorResponse(status: number, code: string) {
+  return Response.json(
+    {
+      error: serialize({
+        message: "private server message",
+        code: -32001,
+        data: { code, httpStatus: status },
+      }),
+    },
+    { status },
+  );
+}
 
 describe("website API failures", () => {
   beforeEach(() => {
@@ -22,22 +41,24 @@ describe("website API failures", () => {
     vi.unstubAllGlobals();
   });
 
-  test("returns successful JSON and clears the request timer", async () => {
-    fetchMock.mockResolvedValue(Response.json({ success: true }));
+  test("calls the tRPC procedure with the shared key and clears the request timer", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ result: { data: serialize(undefined) } }),
+    );
 
-    await expect(
-      fetchApi({ url, method: "POST", body: { tag: "stream" } }),
-    ).resolves.toEqual({ success: true });
+    await expect(send()).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock).toHaveBeenCalledWith(
-      url,
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ tag: "stream" }),
-        headers: expect.objectContaining({
-          Authorization: "Bearer test-api-secret",
-        }),
-      }),
+
+    const [url, options] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe(
+      "https://website.example/api/trpc/notifications.createNotification",
+    );
+    expect(options?.method).toBe("POST");
+    expect(deserialize(JSON.parse(String(options?.body)))).toEqual({
+      tag: "stream",
+    });
+    expect(new Headers(options?.headers).get("authorization")).toBe(
+      "ApiKey test-shared-key",
     );
   });
 
@@ -45,7 +66,7 @@ describe("website API failures", () => {
     const cause = new TypeError("connection failed");
     fetchMock.mockRejectedValue(cause);
 
-    await expect(fetchApi({ url })).rejects.toMatchObject({
+    await expect(send()).rejects.toMatchObject({
       name: "ApiError",
       kind: "network",
       cause,
@@ -64,28 +85,25 @@ describe("website API failures", () => {
         }),
     );
 
-    const pending = expect(
-      fetchApi({ url, timeout: 25 }),
-    ).rejects.toMatchObject({
+    const pending = expect(send()).rejects.toMatchObject({
       kind: "timeout",
       summary: "request timed out",
     });
-    await vi.advanceTimersByTimeAsync(25);
+    await vi.advanceTimersByTimeAsync(10_000);
     await pending;
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  test.each([400, 401, 429, 500, 503])(
-    "reports HTTP %i without exposing server text in the chat summary",
-    async (status) => {
-      fetchMock.mockResolvedValue(
-        new Response("private server response", {
-          status,
-          statusText: "private status text",
-        }),
-      );
+  test.each([
+    [400, "BAD_REQUEST"],
+    [401, "UNAUTHORIZED"],
+    [500, "INTERNAL_SERVER_ERROR"],
+  ])(
+    "reports tRPC error HTTP %i without exposing server text in the chat summary",
+    async (status, code) => {
+      fetchMock.mockResolvedValue(trpcErrorResponse(status, code));
 
-      await expect(fetchApi({ url })).rejects.toMatchObject({
+      await expect(send()).rejects.toMatchObject({
         kind: "http",
         status,
         summary: `website returned HTTP ${status}`,
@@ -94,12 +112,24 @@ describe("website API failures", () => {
     },
   );
 
-  test("can disable the timeout", async () => {
-    fetchMock.mockResolvedValue(Response.json({ success: true }));
-    await expect(fetchApi({ url, timeout: false })).resolves.toEqual({
-      success: true,
-    });
-  });
+  test.each([429, 502, 503])(
+    "reports non-JSON HTTP %i without exposing server text in the chat summary",
+    async (status) => {
+      fetchMock.mockResolvedValue(
+        new Response("private server response", {
+          status,
+          statusText: "private status text",
+        }),
+      );
+
+      await expect(send()).rejects.toMatchObject({
+        kind: "http",
+        status,
+        summary: `website returned HTTP ${status}`,
+      });
+      expect(fetchMock).toHaveBeenCalledOnce();
+    },
+  );
 
   test("summaries use fixed descriptions", () => {
     expect(new ApiError("network", "secret").summary).toBe(

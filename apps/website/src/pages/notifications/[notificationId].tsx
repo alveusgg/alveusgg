@@ -52,6 +52,7 @@ const NotificationPage: NextPage<
   // The page HTML is cached, so the relative time is worked out in the browser
   const [relativeTime, setRelativeTime] = useState<string | null>(null);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- The relative time depends on when the page is viewed, not when it was cached.
     setRelativeTime(
       DateTime.fromJSDate(notification.createdAt).toRelative({
         locale: "en-US",

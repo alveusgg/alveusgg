@@ -29,7 +29,7 @@ const Cycle = ({
   className?: string;
   interval?: number;
 }) => {
-  const refs = useRef<(Element | null)[]>([]);
+  const elementsRef = useRef<(Element | null)[]>([]);
 
   const [index, setIndex] = useState(0);
   const next = useCallback(
@@ -43,7 +43,7 @@ const Cycle = ({
         // If check is true, only advance if the current ref is null
         // However, if the current index is beyond the items length, we must advance
         if (check && prev < items.length) {
-          const currentRef = refs.current[prev];
+          const currentRef = elementsRef.current[prev];
           if (currentRef) {
             return prev;
           }
@@ -51,7 +51,7 @@ const Cycle = ({
 
         // Move to the next item that has a ref
         let next = (prev + 1) % items.length;
-        while (!refs.current[next]) {
+        while (!elementsRef.current[next]) {
           next = (next + 1) % items.length;
 
           if (next === prev) {
@@ -78,8 +78,8 @@ const Cycle = ({
         render,
         // Whenever an item is (un)mounted, update the ref and check if we need to advance
         ref: (el: Element | null) => {
-          const previous = refs.current[idx];
-          refs.current[idx] = el;
+          const previous = elementsRef.current[idx];
+          elementsRef.current[idx] = el;
 
           if (previous !== el && !!previous !== !!el) {
             next(true);

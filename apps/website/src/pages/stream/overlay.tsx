@@ -370,6 +370,7 @@ const OverlayPage: NextPage = () => {
       setDate(getToday().toISODate());
     };
 
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- Today depends on the current time, so it is set after hydration.
     updateDate();
     const interval = setInterval(updateDate, 60 * 1000);
     return () => clearInterval(interval);

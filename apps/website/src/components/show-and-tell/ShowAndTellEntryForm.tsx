@@ -42,9 +42,9 @@ import {
 import { createImageUrl } from "@/utils/image";
 import { extractColorFromImage } from "@/utils/process-image";
 import { trpc } from "@/utils/trpc";
+import makeFileUploader from "@/utils/upload";
 import { parseVideoUrl } from "@/utils/video-urls";
 
-import useFileUpload from "@/hooks/files/upload";
 import { useFormChangeWarning } from "@/hooks/useFormChangeWarning";
 
 import Modal from "@/components/content/Modal";
@@ -280,11 +280,11 @@ export function ShowAndTellEntryForm({
   );
 
   // Track the initial state to detect when the checkbox changes
-  const initialWantsToTrack = useRef(!!entry?.volunteeringMinutes);
+  const initialWantsToTrackRef = useRef(!!entry?.volunteeringMinutes);
 
   // Mark as changed when checkbox state changes
   useEffect(() => {
-    if (wantsToTrackGiveAnHour !== initialWantsToTrack.current) {
+    if (wantsToTrackGiveAnHour !== initialWantsToTrackRef.current) {
       markAsChanged();
     }
   }, [wantsToTrackGiveAnHour, markAsChanged]);
@@ -419,7 +419,7 @@ export function ShowAndTellEntryForm({
   );
 
   const createFileUpload = trpc.showAndTell.createFileUpload.useMutation();
-  const upload = useFileUpload<ImageMimeType>(
+  const upload = makeFileUploader<ImageMimeType>(
     (signature) => createFileUpload.mutateAsync(signature),
     { allowedFileTypes: imageMimeTypes },
   );

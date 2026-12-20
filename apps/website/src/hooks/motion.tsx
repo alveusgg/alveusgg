@@ -8,6 +8,7 @@ const usePrefersReducedMotion = () => {
     const mediaQueryList = window.matchMedia("(prefers-reduced-motion)");
 
     // Get the initial preference
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- The motion preference is only known in the browser, after hydration.
     setPrefersReducedMotion(mediaQueryList.matches);
 
     // Create an event listener to update the preference

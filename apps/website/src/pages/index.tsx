@@ -267,6 +267,7 @@ const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
       setToday(now);
       timeout = setTimeout(update, now.plus({ days: 1 }).diffNow().toMillis());
     };
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- Today depends on the current time, so it is set after hydration.
     update();
     return () => clearTimeout(timeout);
   }, []);

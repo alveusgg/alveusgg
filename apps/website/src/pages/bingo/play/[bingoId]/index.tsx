@@ -62,11 +62,11 @@ function PlayGame({ bingoId }: { bingoId: string }) {
   }, [dispatch, selectableValues]);
 
   const claimBingoMutation = trpc.bingos.claimBingo.useMutation();
-  const hasClaimed = useRef(false);
+  const hasClaimedRef = useRef(false);
 
   // Reset the claim state when the card or bingo id changes
   useEffect(() => {
-    hasClaimed.current = false;
+    hasClaimedRef.current = false;
   }, [data?.bingo.config]);
 
   if (error) {
@@ -112,8 +112,8 @@ function PlayGame({ bingoId }: { bingoId: string }) {
           dispatch({ type: "DESELECT", value });
         }}
         onBingo={() => {
-          if (!hasClaimed.current) {
-            hasClaimed.current = true;
+          if (!hasClaimedRef.current) {
+            hasClaimedRef.current = true;
             claimBingoMutation.mutate({ bingoId });
           }
         }}

@@ -1,13 +1,10 @@
+import type { AppRouter } from "@alveusgg/alveusgg-website";
+import { createTRPCProxyClient, httpLink, TRPCClientError } from "@trpc/client";
+import superjson from "superjson";
+
 import { env } from "@/env";
 
-interface FetchOptions<RequestBody> {
-  url: URL;
-  method?: RequestInit["method"];
-  body?: RequestBody;
-  timeout?: number | false;
-}
-
-const defaultTimeout = 10_000;
+const timeout = 10_000;
 
 export type ApiErrorKind = "timeout" | "network" | "http";
 
@@ -39,29 +36,20 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchApi<RequestBody = unknown>({
-  url,
-  method,
-  body,
-  timeout = defaultTimeout,
-}: FetchOptions<RequestBody>) {
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
   const controller = new AbortController();
-
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  if (timeout) {
-    timeoutId = setTimeout(() => controller.abort(), timeout);
-  }
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   let response: Response;
   try {
-    response = await fetch(url, {
-      method,
-      body: JSON.stringify(body),
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.API_SECRET}`,
-      },
-      signal: controller.signal,
+    response = await fetch(input, {
+      ...init,
+      signal: init?.signal
+        ? AbortSignal.any([init.signal, controller.signal])
+        : controller.signal,
     });
   } catch (error) {
     if (controller.signal.aborted) {
@@ -73,12 +61,14 @@ export async function fetchApi<RequestBody = unknown>({
       cause: error,
     });
   } finally {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
+    clearTimeout(timeoutId);
   }
 
-  if (!response.ok) {
+  // tRPC can only extract the status from JSON error responses
+  if (
+    !response.ok &&
+    !response.headers.get("content-type")?.includes("application/json")
+  ) {
     throw new ApiError(
       "http",
       `HTTP error! status: ${response.status} ${response.statusText}`,
@@ -86,5 +76,38 @@ export async function fetchApi<RequestBody = unknown>({
     );
   }
 
-  return response.json();
+  return response;
+}
+
+export const api = createTRPCProxyClient<AppRouter>({
+  links: [
+    httpLink({
+      url: new URL("/api/trpc", env.SITE_URL).toString(),
+      transformer: superjson,
+      headers: {
+        Authorization: `ApiKey ${env.SHARED_KEY}`,
+      },
+      fetch: fetchWithTimeout,
+    }),
+  ],
+});
+
+/** Wraps a website API call so failures are reported as an {@link ApiError}. */
+export async function callApi<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (error instanceof TRPCClientError) {
+      if (error.cause instanceof ApiError) throw error.cause;
+
+      const response = error.meta?.response;
+      const status: unknown =
+        error.data?.httpStatus ??
+        (response instanceof Response ? response.status : undefined);
+      if (typeof status === "number") {
+        throw new ApiError("http", error.message, { status, cause: error });
+      }
+    }
+    throw error;
+  }
 }
