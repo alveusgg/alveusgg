@@ -1,4 +1,5 @@
 import Link, { type LinkProps } from "next/link";
+import { useRouter } from "next/router";
 import {
   type AnchorHTMLAttributes,
   type ReactNode,
@@ -11,9 +12,16 @@ import { useActivePath } from "@/hooks/active";
 
 import { type DefaultPageLayoutProps } from "@/components/DefaultPageLayout";
 
+export type AdminSubMenuItem = {
+  label: string;
+  href: string;
+  exact?: boolean;
+};
+
 export type AdminMenuItem = {
   label: string;
   href: string;
+  children?: Array<AdminSubMenuItem>;
 };
 
 export type AdminPageLayoutProps = DefaultPageLayoutProps & {
@@ -42,12 +50,57 @@ const NavLink = (props: NavLinkProps) => {
   );
 };
 
+const isAdminSubMenuItemActive = (
+  pathname: string,
+  { href, exact }: AdminSubMenuItem,
+) => pathname === href || (!exact && pathname.startsWith(`${href}/`));
+
+const AdminSubNav = ({
+  label,
+  items,
+  pathname,
+}: {
+  label: string;
+  items: Array<AdminSubMenuItem>;
+  pathname: string;
+}) => (
+  <nav
+    aria-label={`${label} admin`}
+    className="mb-4 flex justify-start sm:justify-end"
+  >
+    <ul className="flex flex-wrap justify-start gap-1 sm:justify-end">
+      {items.map((item) => {
+        const isActive = isAdminSubMenuItemActive(pathname, item);
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              className={classes(
+                "block rounded-2xl px-4 py-2 hover:bg-black/30 focus:bg-black/30",
+                isActive && "bg-black/20",
+              )}
+            >
+              {item.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  </nav>
+);
+
 export const AdminPageLayout = ({
   children,
   title,
   menuItems,
   ...props
 }: AdminPageLayoutProps) => {
+  const { pathname } = useRouter();
+  const subNavParent = menuItems.find((item) =>
+    item.children?.some((child) => isAdminSubMenuItemActive(pathname, child)),
+  );
+
   return (
     <>
       {/* Nav background */}
@@ -72,7 +125,16 @@ export const AdminPageLayout = ({
           </nav>
 
           <div className="flex-1 p-4">
-            <div>{children}</div>
+            <div>
+              {subNavParent?.children && (
+                <AdminSubNav
+                  label={subNavParent.label}
+                  items={subNavParent.children}
+                  pathname={pathname}
+                />
+              )}
+              {children}
+            </div>
           </div>
         </div>
       </div>
