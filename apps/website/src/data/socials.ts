@@ -11,7 +11,7 @@ const socials = {
   twitch: {
     link: "https://twitch.tv/alveus",
     title: "Twitch.tv",
-    handle: "alveus",
+    handle: "Alveus",
     live: true,
   },
   instagram: {
