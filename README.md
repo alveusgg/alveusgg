@@ -145,9 +145,8 @@ If you aren't working on features related to Twitch authentication, you can set 
 6. Run `./bootstrap.sh` from the main directory to fill out the environment variables
 7. In `apps/website/.env`:
    1. If your feature is not related to Twitch authentication, you can set `DISABLE_ADMIN_AUTH` to `true` in order to use the admin dashboard without authentication. Otherwise, fill in `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` as mentioned above.
-   2. The vapid keys for web notifications have to be generated using `pnpx web-push generate-vapid-keys`
-   3. You may define a Weather API key (`WEATHER_API_KEY`) to use the weather API and stream overlay. See [Weather API](#weather-api) below.
-   4. If you are using Twitch authentication, you may define privileged users once they have signed in in the `SUPER_USER_IDS` variable with their CUID (using comma separated values)
+   2. You may define a Weather API key (`WEATHER_API_KEY`) to use the weather API and stream overlay. See [Weather API](#weather-api) below.
+   3. If you are using Twitch authentication, you may define privileged users once they have signed in in the `SUPER_USER_IDS` variable with their CUID (using comma separated values)
 8. In `apps/donations/worker/.env`
    1. Set a secret for Twitch EventSub as the value for `TWITCH_SUBSCRIPTION_SECRET`. See [Twitch EventSub secrets](https://dev.twitch.tv/docs/eventsub/eventsub-secret) for more info. This is used to verify that incoming EventSub webhooks are actually from Twitch.
 9. Push the database schema to the new database using `pnpm prisma db push` from within `apps/database`.

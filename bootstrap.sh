@@ -34,9 +34,20 @@ set_env() {
 DONATIONS_SHARED_KEY="$(openssl rand -base64 32)"
 CHATBOT_SHARED_KEY="$(openssl rand -base64 32)"
 
+# Generate a Web Push VAPID key pair (P-256), equivalent to `pnpx web-push generate-vapid-keys`.
+read -r VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY < <(
+  node -p '
+    const ecdh = require("crypto").createECDH("prime256v1"); ecdh.generateKeys();
+    const privateKey = Buffer.from(ecdh.getPrivateKey("hex").padStart(64, "0"), "hex");
+    `${ecdh.getPublicKey("base64url")} ${privateKey.toString("base64url")}`
+  '
+)
+
 cp apps/website/.env.example apps/website/.env
 set_env NEXTAUTH_SECRET "$(openssl rand -base64 32)" apps/website/.env
 set_env CRON_SECRET "$(openssl rand -base64 32)" apps/website/.env
+set_env NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY "$VAPID_PUBLIC_KEY" apps/website/.env
+set_env WEB_PUSH_VAPID_PRIVATE_KEY "$VAPID_PRIVATE_KEY" apps/website/.env
 set_env TRPC_API_SHARED_KEY "donations:$DONATIONS_SHARED_KEY,chatbot:$CHATBOT_SHARED_KEY" apps/website/.env
 set_env DONATIONS_MANAGER_API_KEY_LABEL donations apps/website/.env
 set_env DATA_ENCRYPTION_PASSPHRASE "$(openssl rand -base64 24)" apps/website/.env
