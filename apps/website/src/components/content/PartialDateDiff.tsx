@@ -21,6 +21,7 @@ const PartialDateDiff = ({
     const update = () => {
       setFormatted(diffPartialDateString(date, timezone));
     };
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- The difference depends on the current time, so it is worked out after hydration and then every hour.
     update();
 
     const interval = setInterval(update, 1000 * 60 * 60);

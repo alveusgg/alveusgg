@@ -543,7 +543,7 @@ const CollaborationsPage: NextPage = () => {
 
   useEffect(() => {
     const hash = window.location.hash.slice(1);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The URL hash is only known in the browser, after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- The URL hash is only known in the browser, after hydration.
     if (hash in lightboxItems) setLightboxOpen(hash);
   }, [lightboxItems]);
 
@@ -563,6 +563,7 @@ const CollaborationsPage: NextPage = () => {
       setQuery("");
       pendingSlugRef.current = slug;
     };
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- The URL hash is only known in the browser, after hydration.
     onHash();
     window.addEventListener("hashchange", onHash);
     router.events.on("hashChangeComplete", onHash);

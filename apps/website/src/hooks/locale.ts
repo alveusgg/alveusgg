@@ -6,7 +6,7 @@ const useLocaleString = (value: number) => {
   );
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- The visitor's locale is only known in the browser, after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- The visitor's locale is only known in the browser, after hydration.
     setFormattedValue(value.toLocaleString());
   }, [value]);
 

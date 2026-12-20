@@ -54,6 +54,7 @@ const Datetime = ({
       });
     };
 
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- The clock depends on the current time, so it starts after hydration.
     update();
     const interval = setInterval(update, 250);
     return () => clearInterval(interval);
