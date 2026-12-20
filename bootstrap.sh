@@ -2,9 +2,19 @@
 set -e
 
 set_env() {
-  key=$1 value=$2 file=${3:-.env}
-  [ -f "$file" ] || : > "$file"
+  local key=$1 value=$2 file=$3
+  if [ -z "$file" ]; then
+    printf 'set_env: env file is required\n' >&2
+    exit 1
+  fi
+  if [ ! -f "$file" ]; then
+    printf 'set_env: env file not found: %s\n' "$file" >&2
+    exit 1
+  fi
+
+  # Check if the file contains an existing (potentially empty) assignment for the key.
   if grep -q "^${key}=" "$file"; then
+    # Replace the first assignment for the key and remove any subsequent duplicates.
     KEY="$key" VALUE="$value" perl -i -ne '
       if (/^$ENV{KEY}=/) {
         print "$ENV{KEY}=$ENV{VALUE}\n" unless $done++;
@@ -13,6 +23,7 @@ set_env() {
       print;
     ' "$file"
   else
+    # Add the new assignment at the end of the file with a preceding newline if necessary.
     if [ -s "$file" ] && [ -n "$(tail -c1 "$file")" ]; then
       echo >> "$file"
     fi
