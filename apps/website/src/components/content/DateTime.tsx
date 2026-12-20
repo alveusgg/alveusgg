@@ -1,6 +1,6 @@
-import { type DateTimeFormat } from "@/utils/datetime";
+import { type DateTimeFormat, formatDateTime } from "@/utils/datetime";
 
-import { useHydrationSafeLocalTime } from "@/hooks/timezone";
+import { useLocalTimezone } from "@/hooks/timezone";
 
 type DateTimeProps = {
   date: Date;
@@ -8,7 +8,12 @@ type DateTimeProps = {
 };
 
 const DateTime = ({ date, format }: DateTimeProps) => {
-  const formattedDate = useHydrationSafeLocalTime(date, format);
+  const timezoneOptions = useLocalTimezone();
+  const formattedDate = formatDateTime(
+    date,
+    { ...format, timezone: format?.timezone ?? true },
+    timezoneOptions,
+  );
 
   return <time dateTime={date.toISOString()}>{formattedDate}</time>;
 };

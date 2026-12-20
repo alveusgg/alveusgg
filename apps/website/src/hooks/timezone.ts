@@ -1,10 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-import {
-  type DateTimeFormat,
-  type DateTimeOptions,
-  formatDateTime,
-} from "@/utils/datetime";
+import { type DateTimeOptions } from "@/utils/datetime";
 import { DATETIME_ALVEUS_ZONE, getShortTimezoneName } from "@/utils/timezone";
 
 export const DATETIME_USER_ZONE =
@@ -14,7 +10,7 @@ export const DATETIME_USER_ZONE_SHORT = getShortTimezoneName({
   locale: undefined,
 });
 
-export default function useTimezone() {
+export default function useSavedTimezone() {
   const [timezone, setTimezone] = useState(() => {
     const storageTz =
       typeof localStorage !== "undefined"
@@ -41,21 +37,12 @@ const BROWSER_TIMEZONE_OPTIONS: DateTimeOptions = {
   locale: null,
 }; // null uses the browser's
 
-// Formats the date in the browser's time zone and locale, but in Alveus' on the server
+// The browser's time zone and locale, but Alveus' on the server
 // (and during hydration) so the server and client render the same text
-export function useHydrationSafeLocalTime(
-  date: Date,
-  format?: Partial<DateTimeFormat>,
-) {
-  const timezoneOptions = useSyncExternalStore(
+export function useLocalTimezone() {
+  return useSyncExternalStore(
     emptySubscribe,
     () => BROWSER_TIMEZONE_OPTIONS, // Client snapshot
     () => ALVEUS_TIMEZONE_OPTIONS, // Server snapshot
-  );
-
-  return formatDateTime(
-    date,
-    { ...format, timezone: format?.timezone ?? true },
-    timezoneOptions,
   );
 }

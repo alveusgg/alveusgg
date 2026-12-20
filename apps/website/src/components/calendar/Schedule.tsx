@@ -9,7 +9,7 @@ import { typeSafeObjectEntries, typeSafeObjectKeys } from "@/utils/helpers";
 import { getShortBaseUrl } from "@/utils/short-url";
 import { sentenceToTitle } from "@/utils/string-case";
 
-import useTimezone from "@/hooks/timezone";
+import useSavedTimezone from "@/hooks/timezone";
 import useToday from "@/hooks/today";
 
 import {
@@ -50,7 +50,7 @@ export const selectionButtonClasses =
   "flex items-center gap-2 p-1 text-sm leading-none text-alveus-green-500 transition-colors hover:text-alveus-green-800";
 
 export function Schedule({ onLoad }: { onLoad?: () => void }) {
-  const [timeZone, setTimeZone] = useTimezone();
+  const [timeZone, setTimeZone] = useSavedTimezone();
   const today = useToday(timeZone);
   const [selected, setSelected] = useMonthSelection(timeZone, today);
   const [categories, setCategories] = useState<Set<string>>(() => new Set());
