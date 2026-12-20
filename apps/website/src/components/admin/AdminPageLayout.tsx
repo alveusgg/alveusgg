@@ -50,7 +50,7 @@ const NavLink = (props: NavLinkProps) => {
   );
 };
 
-export const isAdminSubMenuItemActive = (
+const isAdminSubMenuItemActive = (
   pathname: string,
   { href, exact }: AdminSubMenuItem,
 ) => pathname === href || (!exact && pathname.startsWith(`${href}/`));
