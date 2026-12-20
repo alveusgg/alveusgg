@@ -573,6 +573,13 @@ const config: NextConfig = {
         permanent: true,
       })),
   ],
+  rewrites: async () => [
+    // Legacy short link prefix
+    {
+      source: "/l/:slug*",
+      destination: "/go/:slug*",
+    },
+  ],
   headers: async () =>
     [
       {

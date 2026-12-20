@@ -6,17 +6,10 @@ import { type Notification, prisma } from "@alveusgg/database";
 import { env } from "@/env";
 
 import { updateNotificationPushStatus } from "@/server/db/notifications";
-import { createTokenProtectedApiHandler } from "@/server/utils/api";
-import { callEndpoint } from "@/server/utils/queue";
+import { createQueueTask, enqueue } from "@/server/utils/queue";
 import { captureException } from "@/server/utils/sentry";
 
-import type { SendPushOptions } from "@/pages/api/notifications/send-push";
-
-export const config = {
-  maxDuration: 60, // 60 Seconds is the maximum duration allowed in Hobby Plan
-};
-
-export type RetryPushesOptions = z.infer<typeof retryPushesSchema>;
+type RetryPushesOptions = z.infer<typeof retryPushesSchema>;
 
 const retryPushesSchema = z.object({
   pushes: z.array(
@@ -57,9 +50,9 @@ function isPushRetry<T extends { attempts: number | null }>(
   );
 }
 
-export default createTokenProtectedApiHandler(
-  retryPushesSchema,
-  async (options) => {
+export const batchedRetryNotificationPushesTask = createQueueTask({
+  schema: retryPushesSchema,
+  action: async (options) => {
     try {
       const tasks: Array<Promise<unknown>> = [];
 
@@ -81,7 +74,7 @@ export default createTokenProtectedApiHandler(
         }
 
         tasks.push(
-          callEndpoint<SendPushOptions>("/api/notifications/send-push", {
+          enqueue("sendPush", {
             attempt: push.attempts + 1,
             message: notification.message,
             notificationId: notification.id,
@@ -113,4 +106,4 @@ export default createTokenProtectedApiHandler(
       return false;
     }
   },
-);
+});

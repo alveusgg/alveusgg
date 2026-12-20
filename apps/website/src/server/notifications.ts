@@ -1,9 +1,11 @@
+import { TRPCError } from "@trpc/server";
+
 import { type Notification, prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
 
 import { triggerDiscordChannelWebhook } from "@/server/outgoing-webhooks";
-import { callEndpoint } from "@/server/utils/queue";
+import { enqueue } from "@/server/utils/queue";
 
 import type { NotificationCategory } from "@/data/notifications";
 import {
@@ -14,9 +16,6 @@ import {
 
 import { escapeLinksForDiscord, getDiscordTimestamp } from "@/utils/discord";
 import { getLinkDisplayText } from "@/utils/link-display";
-
-import type { CreatePushesOptions } from "@/pages/api/notifications/batched-create-notification-pushes";
-import type { RetryPushesOptions } from "@/pages/api/notifications/batched-retry-notification-pushes";
 
 type CreateNotificationData = {
   tag: string;
@@ -46,6 +45,35 @@ function getNotificationExpiration(
   } else {
     const now = new Date();
     return new Date(now.getTime() + tagConfig.ttl * 1000);
+  }
+}
+
+export async function rejectDuplicateNotification(
+  data: CreateNotificationData,
+) {
+  const previous = await prisma.notification.findFirst({
+    where: { createdAt: { gt: new Date(Date.now() - 5 * 60 * 1000) } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+
+  if (
+    previous &&
+    (previous.title || "") === (data.title || "") &&
+    previous.message === (data.text || "") &&
+    (previous.linkUrl || "") === (data.linkUrl || "") &&
+    previous.imageUrl === (data.imageUrl || null) &&
+    // Intentionally ignore the VOD URL when checking for duplicates, as a duplicate Twitch command will have a new timestamp
+    previous.tag === data.tag &&
+    previous.scheduledStartAt?.getTime() === data.scheduledStartAt?.getTime() &&
+    previous.scheduledEndAt?.getTime() === data.scheduledEndAt?.getTime() &&
+    previous.isPush === (data.isPush ?? false) &&
+    previous.isDiscord === (data.isDiscord ?? false)
+  ) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message:
+        "An identical notification was just sent. Wait five minutes before sending it again.",
+    });
   }
 }
 
@@ -133,15 +161,12 @@ export async function retryPendingNotificationPushes() {
     }
 
     requests.push(
-      callEndpoint<RetryPushesOptions>(
-        `/api/notifications/batched-retry-notification-pushes`,
-        {
-          pushes: pendingPushes.map((push) => ({
-            ...push,
-            expiresAt: push.expiresAt.getTime(),
-          })),
-        },
-      ),
+      enqueue("batchedRetryNotificationPushes", {
+        pushes: pendingPushes.map((push) => ({
+          ...push,
+          expiresAt: push.expiresAt.getTime(),
+        })),
+      }),
     );
   }
 
@@ -177,14 +202,11 @@ async function sendNotificationPushes(notification: Notification) {
     }
 
     requests.push(
-      callEndpoint<CreatePushesOptions>(
-        `/api/notifications/batched-create-notification-pushes`,
-        {
-          notificationId: notification.id,
-          expiresAt: notification.expiresAt.getTime(),
-          subscriptionIds: subscriptions.map((s) => s.id),
-        },
-      ),
+      enqueue("batchedCreateNotificationPushes", {
+        notificationId: notification.id,
+        expiresAt: notification.expiresAt.getTime(),
+        subscriptionIds: subscriptions.map((s) => s.id),
+      }),
     );
 
     // Delay between batches to avoid rate limiting

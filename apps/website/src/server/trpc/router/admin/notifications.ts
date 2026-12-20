@@ -14,6 +14,7 @@ import {
 import {
   copyNotification,
   createNotification,
+  rejectDuplicateNotification,
   sendNotification,
 } from "@/server/notifications";
 import {
@@ -83,6 +84,7 @@ export const adminNotificationsRouter = router({
         }
       }
 
+      await rejectDuplicateNotification(input);
       const notification = await createNotification(input);
       waitUntil(sendNotification(notification));
     }),

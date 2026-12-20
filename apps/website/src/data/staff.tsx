@@ -114,7 +114,7 @@ const staff: Record<string, Staff> = {
   kayla: {
     image: kaylaJacksonImage,
     name: "Kayla Jackson",
-    title: "Director of Animal Care & Training",
+    title: "Director of Animal Welfare",
     description: (
       <>
         <p>
@@ -142,7 +142,7 @@ const staff: Record<string, Staff> = {
   lindsay: {
     image: [lindsayBellawImage, lindsayBellawFunImage],
     name: "Lindsay Bellaw",
-    title: "Animal Care Coordinator",
+    title: "Animal Care Specialist II",
     description: (
       <>
         <p>
@@ -166,7 +166,7 @@ const staff: Record<string, Staff> = {
   sruti: {
     image: [srutiJamalapuramImage, srutiJamalapuramFunImage],
     name: "Sruti Jamalapuram",
-    title: "Animal Care Coordinator",
+    title: "Animal Care Specialist II",
     description: (
       <>
         <p>
@@ -202,7 +202,7 @@ const staff: Record<string, Staff> = {
   amanda: {
     image: [amandaDenaroImage, amandaDenaroFunImage],
     name: "Amanda Denaro",
-    title: "Animal Care Coordinator",
+    title: "Animal Care Specialist II",
     description: (
       <>
         <p>
@@ -227,7 +227,7 @@ const staff: Record<string, Staff> = {
   miranda: {
     image: [mirandaImage, mirandaFunImage],
     name: "Miranda (Randi)",
-    title: "Animal Care Coordinator",
+    title: "Animal Care Specialist II",
     description: (
       <>
         <p>
@@ -297,7 +297,7 @@ const staff: Record<string, Staff> = {
   rocky: {
     image: rockyImage,
     name: "Rocky",
-    title: "Facilities Specialist",
+    title: "Facilities Specialist I",
     description: (
       <>
         <p>
@@ -319,7 +319,7 @@ const staff: Record<string, Staff> = {
   chris: {
     image: [chrisImage, chrisFunImage],
     name: "Chris",
-    title: "Facilities Specialist",
+    title: "Facilities Specialist II",
     description: (
       <>
         <p>
@@ -388,7 +388,7 @@ const staff: Record<string, Staff> = {
   jacob: {
     image: [jacobIckesImage, jacobIckesFunImage],
     name: "Jacob Ickes",
-    title: "Development and Administration Coordinator",
+    title: "Development and Administration Specialist",
     description: (
       <p>
         Jacob graduated with a degree in political science with a minor in
