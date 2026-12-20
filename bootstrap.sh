@@ -31,6 +31,28 @@ set_env() {
   fi
 }
 
+# Identify which pnpm-managed directories contain a .env.example file.
+ROOT_DIR="$(pwd -P)"
+ENV_DIRS="$(pnpm -rc --silent exec 'if [ -f .env.example ] || [ -e .env ]; then pwd -P; fi')"
+
+# Refuse to overwrite existing .env files in pnpm-managed directories containing a .env.example file.
+EXISTING_ENV_FILES=""
+while IFS= read -r dir; do
+  if [ -e "$dir/.env" ]; then
+    EXISTING_ENV_FILES+="  ${dir#"$ROOT_DIR"/}/.env"$'\n'
+  fi
+done <<< "$ENV_DIRS"
+if [ -n "$EXISTING_ENV_FILES" ]; then
+  printf 'Refusing to overwrite existing .env files:\n%s' "$EXISTING_ENV_FILES" >&2
+  printf 'Remove or rename them, then run bootstrap.sh again.\n' >&2
+  exit 1
+fi
+
+# Copy .env.example to .env in each pnpm-managed directory containing a .env.example file.
+while IFS= read -r dir; do
+  cp "$dir/.env.example" "$dir/.env"
+done <<< "$ENV_DIRS"
+
 DONATIONS_SHARED_KEY="$(openssl rand -base64 32)"
 CHATBOT_SHARED_KEY="$(openssl rand -base64 32)"
 
@@ -42,8 +64,6 @@ read -r VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY < <(
     `${ecdh.getPublicKey("base64url")} ${privateKey.toString("base64url")}`
   '
 )
-
-pnpm -rc exec "[ ! -f .env.example ] || cp .env.example .env"
 
 set_env NEXTAUTH_SECRET "$(openssl rand -base64 32)" apps/website/.env
 set_env CRON_SECRET "$(openssl rand -base64 32)" apps/website/.env

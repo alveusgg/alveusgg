@@ -142,7 +142,7 @@ If you aren't working on features related to Twitch authentication, you can set 
    2. Create a [GitHub personal access token (classic)](https://github.com/settings/tokens/new) with the `read:packages` scope and use it as the password when prompted
 4. Install dependencies: `pnpm install --frozen-lockfile`
 5. Run `docker compose up -d` from within `apps/website` to start a local MySQL database, Redis, and an S3 bucket.
-6. Run `./bootstrap.sh` from the main directory to fill out the environment variables
+6. Run `./bootstrap.sh` from the main directory to fill out the environment variables. It refuses to run if any `.env` files already exist, so it won't overwrite your configuration or encryption keys.
 7. In `apps/website/.env`:
    1. If your feature is not related to Twitch authentication, you can set `DISABLE_ADMIN_AUTH` to `true` in order to use the admin dashboard without authentication. Otherwise, fill in `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` as mentioned above.
    2. You may define a Weather API key (`WEATHER_API_KEY`) to use the weather API and stream overlay. See [Weather API](#weather-api) below.
