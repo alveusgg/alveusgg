@@ -20,6 +20,7 @@ const useLocalStorage = <T>(
     const parsed = safeJSONParse(item);
     const result = schema.safeParse(parsed);
     if (result.success) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Local storage is only available in the browser, after hydration.
       setStored(result.data);
       if (onFetch) {
         onFetch(result.data);

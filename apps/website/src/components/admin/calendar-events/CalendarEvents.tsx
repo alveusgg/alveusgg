@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import useTimezone from "@/hooks/timezone";
+import useSavedTimezone from "@/hooks/timezone";
 import useToday from "@/hooks/today";
 
 import { Headline } from "@/components/admin/Headline";
@@ -15,7 +15,7 @@ import { CalendarItem } from "@/components/calendar/CalendarItem";
 import { CalendarEventForm } from "./CalendarEventForm";
 
 export function CalendarEvents() {
-  const [timeZone, setTimeZone] = useTimezone();
+  const [timeZone, setTimeZone] = useSavedTimezone();
   const today = useToday(timeZone);
   const [selected, setSelected] = useMonthSelection(timeZone, today);
 

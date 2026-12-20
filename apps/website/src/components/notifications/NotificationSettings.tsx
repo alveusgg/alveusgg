@@ -27,6 +27,7 @@ export function useNotificationStatus() {
   >(false);
   useEffect(() => {
     const isSupported = isNotificationsSupported && isWebPushSupported;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Notification support and permission are only known in the browser, after hydration.
     setIsClientSupported(isSupported);
     setIsInstallAsPWARequired(
       !isSupported && checkUserAgentRequiresToBeInstalledAsPWA(),

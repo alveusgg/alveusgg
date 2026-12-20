@@ -14,6 +14,7 @@ import {
 import { classes } from "@/utils/classes";
 
 import type { Pixel } from "@/hooks/pixels";
+import useResettableState from "@/hooks/resettable";
 
 import Box from "@/components/content/Box";
 import Pixels from "@/components/institute/Pixels";
@@ -35,10 +36,8 @@ const PixelsSearch = ({
   const { query, replace, isReady } = useRouter();
 
   // Sync search state with URL query on mount and query changes
-  const [search, setSearch] = useState("");
-  useEffect(() => {
-    setSearch(typeof query.s === "string" ? query.s : "");
-  }, [query.s]);
+  const querySearch = typeof query.s === "string" ? query.s : "";
+  const [search, setSearch] = useResettableState(querySearch);
 
   const updateSearch = (value: string) => {
     // Update local state immediately for responsive UI

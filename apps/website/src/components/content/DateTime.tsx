@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { type DateTimeFormat, formatDateTime } from "@/utils/datetime";
 
-import { type DateTimeFormat, formatDateTimeLocal } from "@/utils/datetime";
+import { useLocalTimezone } from "@/hooks/timezone";
 
 type DateTimeProps = {
   date: Date;
@@ -8,13 +8,12 @@ type DateTimeProps = {
 };
 
 const DateTime = ({ date, format }: DateTimeProps) => {
-  // On client load, and when the settings change, reformat the date
-  const [formattedDate, setFormattedDate] = useState<string>(() =>
-    formatDateTimeLocal(date, format),
+  const timezoneOptions = useLocalTimezone();
+  const formattedDate = formatDateTime(
+    date,
+    { ...format, timezone: format?.timezone ?? true },
+    timezoneOptions,
   );
-  useEffect(() => {
-    setFormattedDate(formatDateTimeLocal(date, format));
-  }, [date, format]);
 
   return <time dateTime={date.toISOString()}>{formattedDate}</time>;
 };

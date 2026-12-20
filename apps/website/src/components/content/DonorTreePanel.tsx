@@ -57,9 +57,7 @@ const TreeImageNode = ({ data }: NodeProps<Node<ImageData>>) => {
   // image, keep it mounted even after zooming back out — there's no benefit to
   // tearing it down and re-fetching it next time they zoom in.
   const [showFullRes, setShowFullRes] = useState(false);
-  useEffect(() => {
-    if (crossedThreshold) setShowFullRes(true);
-  }, [crossedThreshold]);
+  if (crossedThreshold && !showFullRes) setShowFullRes(true);
 
   return (
     <div

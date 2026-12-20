@@ -186,6 +186,7 @@ const ClipsPage: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Shuffling after hydration keeps the first render the same as the server's.
     setRandomClips(shuffled);
   }, [clips]);
 

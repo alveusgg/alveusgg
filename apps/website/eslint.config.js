@@ -121,7 +121,6 @@ export default tseslint.config(
           caughtErrorsIgnorePattern: "^_",
         },
       ],
-      "react-hooks/set-state-in-effect": "off",
       "@eslint-react/dom-no-unsafe-target-blank": "error",
       // TODO: Additional React migrations are tracked in https://github.com/alveusgg/alveusgg/issues/2466.
       "@eslint-react/set-state-in-effect": "off",
