@@ -43,19 +43,22 @@ const getStableEvent = (
   return event;
 };
 
+const getUpcomingRange = (): [Date, Date] => {
+  const now = new Date();
+  const next = new Date(now);
+  next.setDate(next.getDate() + 3);
+  return [now, next];
+};
+
 const Event = ({ className, ...props }: HTMLProps<HTMLDivElement>) => {
   // Set the range for upcoming events to the next 3 days
   // Refresh every 60s
-  const [upcomingRange, setUpcomingRange] = useState<[Date, Date]>();
+  const [upcomingRange, setUpcomingRange] = useState(getUpcomingRange);
   useEffect(() => {
     const updateRange = () => {
-      const now = new Date();
-      const next = new Date(now);
-      next.setDate(next.getDate() + 3);
-      setUpcomingRange([now, next]);
+      setUpcomingRange(getUpcomingRange());
     };
 
-    updateRange();
     const interval = setInterval(updateRange, 60 * 1000);
     return () => clearInterval(interval);
   }, []);

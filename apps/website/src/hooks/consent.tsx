@@ -149,7 +149,7 @@ const ConsentDialog = ({ context }: { context: ConsentContext }) => {
 
     // If the user has interacted, track it
     if (interacted) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Waits for the stored consent to load, then checks the browser's privacy signals before opening the dialog.
+      // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- Waits for the stored consent to load, then checks the browser's privacy signals before opening the dialog.
       setHasInteracted(true);
       return;
     }
@@ -165,7 +165,9 @@ const ConsentDialog = ({ context }: { context: ConsentContext }) => {
       !navigator.globalPrivacyControl &&
       !crawler
     ) {
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- See above comment
       setHasInteracted(false);
+      // eslint-disable-next-line @eslint-react/set-state-in-effect -- See above comment
       setOpen(true);
     }
   }, [loaded, open, interacted, hasInteracted, router.pathname, crawler]);
@@ -301,14 +303,17 @@ export const ConsentProvider = ({ children }: { children: ReactNode }) => {
     if (raw) {
       const partial = safePartialConsent(safeJSONParse(raw));
       if (Object.keys(partial).length) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- Stored consent is only available in the browser, after hydration.
+        // eslint-disable-next-line react-hooks/set-state-in-effect, @eslint-react/set-state-in-effect -- Stored consent is only available in the browser, after hydration.
         setConsent((prev: Consent) => Object.freeze({ ...prev, ...partial }));
+        // eslint-disable-next-line @eslint-react/set-state-in-effect -- See above comment
         setInteracted(true);
+        // eslint-disable-next-line @eslint-react/set-state-in-effect -- See above comment
         setLoaded(true);
         return;
       }
     }
 
+    // eslint-disable-next-line @eslint-react/set-state-in-effect -- See above comment
     setLoaded(true);
   }, []);
 
