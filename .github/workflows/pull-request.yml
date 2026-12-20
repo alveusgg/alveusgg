@@ -41,7 +41,6 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      SKIP_ENV_VALIDATION: true
       NODE_OPTIONS: --max-old-space-size=4096
 
     steps:
@@ -66,16 +65,13 @@ jobs:
         run: pnpm ci
 
       - name: Prepare .env
-        run: pnpm -rc exec "cp .env.example .env || true"
+        run: ./bootstrap.sh
 
       - name: Run linting
         run: pnpm -r run lint
 
   types:
     runs-on: ubuntu-latest
-
-    env:
-      SKIP_ENV_VALIDATION: true
 
     steps:
       - name: Checkout
@@ -99,7 +95,7 @@ jobs:
         run: pnpm ci
 
       - name: Prepare .env
-        run: pnpm -rc exec "cp .env.example .env || true"
+        run: ./bootstrap.sh
 
       - name: Check generated camera client
         run: |
@@ -143,10 +139,12 @@ jobs:
 
   zizmor:
     runs-on: ubuntu-latest
+
     permissions:
       security-events: write
       contents: read
       actions: read
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

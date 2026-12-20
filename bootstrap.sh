@@ -43,7 +43,8 @@ read -r VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY < <(
   '
 )
 
-cp apps/website/.env.example apps/website/.env
+pnpm -rc exec "[ ! -f .env.example ] || cp .env.example .env"
+
 set_env NEXTAUTH_SECRET "$(openssl rand -base64 32)" apps/website/.env
 set_env CRON_SECRET "$(openssl rand -base64 32)" apps/website/.env
 set_env NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY "$VAPID_PUBLIC_KEY" apps/website/.env
@@ -54,10 +55,6 @@ set_env DATA_ENCRYPTION_PASSPHRASE "$(openssl rand -base64 24)" apps/website/.en
 set_env DATA_ENCRYPTION_KEYS "k1:$(openssl rand -base64 32)" apps/website/.env
 set_env DATA_BLIND_INDEX_KEY "$(openssl rand -base64 32)" apps/website/.env
 
-cp apps/database/.env.example apps/database/.env
-
-cp apps/donations/worker/.env.example apps/donations/worker/.env
 set_env SHARED_KEY "$DONATIONS_SHARED_KEY" apps/donations/worker/.env
 
-cp apps/chatbot/.env.example apps/chatbot/.env
 set_env SHARED_KEY "$CHATBOT_SHARED_KEY" apps/chatbot/.env
