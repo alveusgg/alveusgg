@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { type MouseEvent, type ReactNode, useCallback, useState } from "react";
 
+import socials, { type SocialKey } from "@/data/socials";
+
 import { classes } from "@/utils/classes";
 
 import IconInstagram from "@/icons/IconInstagram";
@@ -107,12 +109,15 @@ const GiveawayCheck = ({
   );
 };
 
+const socialLabel = (action: string, key: SocialKey) =>
+  `${action} @${socials[key].handle} on ${socials[key].title}`;
+
 export const GiveawayChecks = () => (
   <div className="flex flex-col gap-5">
     <GiveawayCheck
       name="twitch"
       label="Follow Alveus on Twitch"
-      url="https://twitch.tv/alveus"
+      url={socials.twitch.link}
     >
       <IconTwitch size={32} />
       <span>Follow Alveus on Twitch</span>
@@ -120,38 +125,38 @@ export const GiveawayChecks = () => (
 
     <GiveawayCheck
       name="twitter"
-      label="Follow @AlveusSanctuary on X (Twitter)"
+      label={socialLabel("Follow", "twitter")}
       url="https://x.com/intent/follow?user_id=1349932850632667137"
     >
       <IconTwitter size={32} />
-      <span>Follow @AlveusSanctuary on X (Twitter)</span>
+      <span>{socialLabel("Follow", "twitter")}</span>
     </GiveawayCheck>
 
     <GiveawayCheck
       name="yt-main"
-      label="Subscribe to @Alveus on YouTube"
-      url="https://www.youtube.com/@Alveus?sub_confirmation=1"
+      label={socialLabel("Subscribe to", "youtube")}
+      url={`${socials.youtube.link}?sub_confirmation=1`}
     >
       <IconYouTube size={32} />
-      <span>Subscribe to @Alveus on YouTube</span>
+      <span>{socialLabel("Subscribe to", "youtube")}</span>
     </GiveawayCheck>
 
     <GiveawayCheck
       name="ig"
-      label="Follow @alveussanctuary on Instagram"
-      url="https://www.instagram.com/alveussanctuary/"
+      label={socialLabel("Follow", "instagram")}
+      url={`${socials.instagram.link}/`}
     >
       <IconInstagram size={32} />
-      <span>Follow @alveussanctuary on Instagram</span>
+      <span>{socialLabel("Follow", "instagram")}</span>
     </GiveawayCheck>
 
     <GiveawayCheck
       name="tiktok"
-      label="Follow @alveussanctuary on TikTok"
-      url="https://www.tiktok.com/@alveussanctuary"
+      label={socialLabel("Follow", "tiktok")}
+      url={socials.tiktok.link}
     >
       <IconTikTok size={32} />
-      <span>Follow @alveussanctuary on TikTok</span>
+      <span>{socialLabel("Follow", "tiktok")}</span>
     </GiveawayCheck>
 
     <GiveawayCheck name="website" label="Visit our Merch Store" url="/shop">
