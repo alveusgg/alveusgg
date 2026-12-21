@@ -569,6 +569,9 @@ model WishlistItem {
   // Lets donors chip in any amount toward goalAmountCents, capped at the target
   allowPartialDonations Boolean @default(false)
 
+  // Admin only, never selected for the public wishlist
+  orderedAt DateTime?
+
   priority   WishlistPriority  @default(MEDIUM)
   status     WishlistStatus    @default(NEEDED)
   sortOrder  Int               @default(0)

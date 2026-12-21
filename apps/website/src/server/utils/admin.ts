@@ -56,21 +56,12 @@ const menuItems = [
     label: "Wishlist",
     href: "/admin/wishlist",
     permission: permissions.manageWishlist,
-  },
-  {
-    label: "Wishlist Categories",
-    href: "/admin/wishlist/categories",
-    permission: permissions.manageWishlist,
-  },
-  {
-    label: "Wishlist Donations",
-    href: "/admin/wishlist/donations",
-    permission: permissions.manageWishlist,
-  },
-  {
-    label: "Wishlist Fulfillment",
-    href: "/admin/wishlist/fulfillment",
-    permission: permissions.manageWishlist,
+    children: [
+      { label: "Items", href: "/admin/wishlist", exact: true },
+      { label: "Donations", href: "/admin/wishlist/donations" },
+      { label: "Fulfillment", href: "/admin/wishlist/fulfillment" },
+      { label: "Categories", href: "/admin/wishlist/categories" },
+    ],
   },
   {
     label: "Activity Feed",
@@ -112,7 +103,11 @@ export async function getAdminSSP(
   const filteredMenuItems = menuItems
     .map((item) =>
       isSuperUser || checkRolesGivePermission(user.roles, item.permission)
-        ? { label: item.label, href: item.href }
+        ? {
+            label: item.label,
+            href: item.href,
+            ...(item.children && { children: item.children }),
+          }
         : undefined,
     )
     .filter(notEmpty);

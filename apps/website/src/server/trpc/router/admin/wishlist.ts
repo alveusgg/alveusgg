@@ -5,7 +5,7 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-import { prisma } from "@alveusgg/database";
+import { type Prisma, prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
 
@@ -50,6 +50,11 @@ const statusEnum = z.enum([
 const itemTypeEnum = z.enum(["PRODUCT", "GOAL"]);
 
 const DONATIONS_PER_PAGE = 50;
+
+const donorMessageWhere = {
+  status: "CAPTURED",
+  donorMessage: { not: null },
+} satisfies Prisma.WishlistDonationOrderWhereInput;
 
 const quantityFulfilledWithinQuantity = (item: {
   quantity?: number;
@@ -584,5 +589,78 @@ export const adminWishlistRouter = router({
         where: { id: input.donationOrderId },
         data: { messageReadAt: new Date() },
       });
+    }),
+
+  setOrdered: permittedProcedure
+    .input(z.object({ id: z.string(), ordered: z.boolean() }))
+    .mutation(async ({ input }) => {
+      const orderedAt = input.ordered ? new Date() : null;
+      const item = await prisma.wishlistItem.findUnique({
+        where: { id: input.id },
+        select: { updatedAt: true },
+      });
+      const { count } = item
+        ? await prisma.wishlistItem.updateMany({
+            where: { id: input.id, itemType: "PRODUCT" },
+            data: { orderedAt, updatedAt: item.updatedAt },
+          })
+        : { count: 0 };
+      if (count === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Only products can be marked as ordered",
+        });
+      }
+      return { orderedAt };
+    }),
+
+  adminGetFundedItemMessages: permittedProcedure.query(async () => {
+    const items = await prisma.wishlistItem.findMany({
+      where: {
+        status: { in: ["FULFILLED", "OPENED"] },
+        donationOrders: { some: { ...donorMessageWhere, messageReadAt: null } },
+      },
+      select: {
+        id: true,
+        title: true,
+        itemType: true,
+        status: true,
+        donationOrders: {
+          where: donorMessageWhere,
+          select: {
+            id: true,
+            donorName: true,
+            donorMessage: true,
+            amount: true,
+            capturedAmount: true,
+            capturedAt: true,
+            messageReadAt: true,
+          },
+          orderBy: [{ capturedAt: "desc" }, { id: "desc" }],
+        },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    });
+
+    return items.map(({ donationOrders, ...item }) => ({
+      ...item,
+      messages: donationOrders,
+      unreadCount: donationOrders.filter((d) => d.messageReadAt === null)
+        .length,
+    }));
+  }),
+
+  markItemMessagesRead: permittedProcedure
+    .input(z.object({ wishlistItemId: z.string() }))
+    .mutation(async ({ input }) => {
+      const { count } = await prisma.wishlistDonationOrder.updateMany({
+        where: {
+          ...donorMessageWhere,
+          wishlistItemId: input.wishlistItemId,
+          messageReadAt: null,
+        },
+        data: { messageReadAt: new Date() },
+      });
+      return { count };
     }),
 });
