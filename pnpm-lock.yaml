@@ -186,6 +186,11 @@ settings:
   excludeLinksFromLockfile: false
   linkWorkspacePackages: false
 
+overrides:
+  next-superjson-plugin>next:peer: ^16.0.0
+  react-to-text>react:peer: ^19.0.0
+  react-to-text>react-dom:peer: ^19.0.0
+
 importers:
 
   .:
@@ -5775,7 +5780,7 @@ packages:
   next-superjson-plugin@0.6.3:
     resolution: {integrity: sha512-gipGROzbbn1Koq84AZQodIvBdORp9dytIDv07SguwXdxnJb6v05KCmHVNU9L6AWqxjP14qNIWCNdKRDhnGRZrg==}
     peerDependencies:
-      next: ^13.0 || ^14.0
+      next: ^16.0.0
       superjson: ^1 || ^2
 
   next-superjson@1.0.7:
@@ -6214,8 +6219,8 @@ packages:
   react-to-text@2.0.1:
     resolution: {integrity: sha512-4lGuxY+/PqASinxrv7/ydE8wGdnZCGsTNIFiO6DKykzy703jI5pc0/fyyB6BNrBWmtYJ7H9dGY80PJ3V1/8UIg==}
     peerDependencies:
-      react: ^18.2.0
-      react-dom: ^18.2.0
+      react: ^19.0.0
+      react-dom: ^19.0.0
 
   react@19.3.1:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}

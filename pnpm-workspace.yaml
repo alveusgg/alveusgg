@@ -10,11 +10,10 @@ autoDedupe: true
 lockfile:
   includeResolutionSettings: true
 
-peerDependencyRules:
-  allowedVersions:
-    "next-superjson-plugin>next": "^16.0"
-    "react-to-text>react": "^19.0"
-    "react-to-text>react-dom": "^19.0"
+overrides:
+  "next-superjson-plugin>next:peer": "^16.0.0"
+  "react-to-text>react:peer": "^19.0.0"
+  "react-to-text>react-dom:peer": "^19.0.0"
 
 # FIXME: https://github.com/prettier/prettier/issues/17565
 publicHoistPattern:
