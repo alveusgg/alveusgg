@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   mkdir,
   readFile,
@@ -9,12 +9,11 @@ import {
   utimes,
   writeFile,
 } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, join, parse } from "node:path";
 
 import ffmpeg from "@ffmpeg-installer/ffmpeg";
 import ffprobe from "@ffprobe-installer/ffprobe";
 import type * as FileType from "file-type";
-import { getHashDigest, interpolateName } from "loader-utils";
 
 type VideoLoaderOptions = {
   quality?: string;
@@ -32,7 +31,6 @@ type LoaderContext = {
 
 type VideoLoaderContext = {
   context: LoaderContext;
-  format: string;
   content: Buffer;
   cache: string;
   output: string;
@@ -55,6 +53,12 @@ const exec = (file: string, args: string[]) =>
       else resolve({ stdout, stderr });
     });
   });
+
+/**
+ * Get the SHA-1 hex digest of some content
+ */
+const sha1 = (content: string | Buffer) =>
+  createHash("sha1").update(content).digest("hex");
 
 let fileTypeCache: typeof FileType | undefined;
 
@@ -91,13 +95,11 @@ const videoRaw = async (ctx: VideoLoaderContext) => {
   const { mime } = (await fileType(ctx.content)) || {};
   if (!mime) throw new Error("Could not determine mime type");
 
-  // Get the formatted name
-  const interpolatedName = interpolateName(ctx.context, ctx.format, {
-    content: ctx.content,
-  });
+  // Include the content hash in the output name
+  const { name, ext } = parse(ctx.context.resourcePath);
 
   return {
-    name: interpolatedName,
+    name: `${name}.${sha1(ctx.content).slice(0, 10)}${ext}`,
     content: ctx.content,
     height,
     type: mime,
@@ -138,27 +140,22 @@ const videoResized = async (
   args: string[] = [],
   iargs: string[] = [],
 ): Promise<VideoLoaderOutput> => {
-  // Get the original extension
-  const originalExtension = interpolateName(ctx.context, "[ext]", {
-    context: ctx.context.rootContext,
-  });
-  const processedExtension = extension || originalExtension;
+  // Get the original name and extension
+  const { name, ext } = parse(ctx.context.resourcePath);
+  const processedExtension = extension || ext.slice(1);
 
   // Determine the cache key
-  const cacheKey = getHashDigest(
-    Buffer.from(
-      [
-        "video-loader",
-        ffmpeg.version,
-        width,
-        height,
-        fps,
-        ...args,
-        ...iargs,
-        getHashDigest(ctx.content, "sha1"),
-      ].join(":"),
-    ),
-    "sha1",
+  const cacheKey = sha1(
+    [
+      "video-loader",
+      ffmpeg.version,
+      width,
+      height,
+      fps,
+      ...args,
+      ...iargs,
+      sha1(ctx.content),
+    ].join(":"),
   );
   const cacheFile = `${ctx.cache}/${cacheKey}.${processedExtension}`;
 
@@ -214,18 +211,9 @@ const videoResized = async (
     }
   }
 
-  // Apply dimensions and extension before inserting the original filename.
-  const format = ctx.format
-    .replace("[name]", `[name]-${width || ""}x${height || ""}`)
-    .replace("[ext]", processedExtension);
-  // Include processing settings and the ffmpeg version in the output hash
-  const interpolatedName = interpolateName(ctx.context, format, {
-    context: ctx.context.rootContext,
-    content: Buffer.from(cacheKey),
-  });
-
   return {
-    name: interpolatedName,
+    // Use the cache key so the name covers processing settings and ffmpeg version
+    name: `${name}-${width || ""}x${height || ""}.${cacheKey.slice(0, 10)}.${processedExtension}`,
     content: resized,
     cached,
     skipped: false,
@@ -316,7 +304,6 @@ const videoLoader = async (
   // Create the context and objects to track the files
   const ctx = {
     context,
-    format: "[name].[hash:10].[ext]",
     content,
     cache: join(context.rootContext || process.cwd(), cacheDir),
     output: join(context.rootContext || process.cwd(), "public/videos"),
