@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { trpc } from "@/utils/trpc";
 
 const Weather = () => {
-  // Get the current weather every 60s
+  // Get the current weather every 60s, without any automatic retries
   // Consider the data stale after 10 minutes
   const { data: weather, isStale } = trpc.stream.getWeather.useQuery(
     undefined,
@@ -12,6 +12,7 @@ const Weather = () => {
       placeholderData: keepPreviousData,
       refetchInterval: 60 * 1000,
       refetchIntervalInBackground: true,
+      retry: false,
       staleTime: 10 * 60 * 1000,
     },
   );
