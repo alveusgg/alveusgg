@@ -91,12 +91,16 @@ export async function getCurrentObservation<T extends boolean>(
   const timeout = 5;
   const expiry = 60;
   const cache = `weather:${stationId}:${imperial ? "imperial" : "metric"}`;
-  let lock: string | undefined;
+  let lock: { token: string; expiresAt: number } | undefined;
 
   const cached = async () => {
     if (redis) {
       const raw = await redis.get(cache);
       if (raw) {
+        if (z.object({ failed: z.literal(true) }).safeParse(raw).success) {
+          throw new Error("Weather data unavailable after an upstream failure");
+        }
+
         try {
           const data =
             await currentObservationsSchema(imperial).parseAsync(raw);
@@ -121,8 +125,9 @@ export async function getCurrentObservation<T extends boolean>(
     // Attempt to acquire a lock from Redis if there isn't already a lock
     try {
       const token = crypto.randomUUID();
+      const expiresAt = Date.now() + expiry * 1000;
       await redis.set(`${cache}:lock`, token, { overwrite: false, expiry });
-      lock = token;
+      lock = { token, expiresAt };
     } catch (err) {
       if (!(err instanceof RedisValueAlreadyExistsError)) {
         throw err;
@@ -142,25 +147,49 @@ export async function getCurrentObservation<T extends boolean>(
   }
 
   // If we didn't get valid cached data, fetch from the API
-  const response = await fetch(
-    `https://api.weather.com/v2/pws/observations/current?stationId=${encodeURIComponent(stationId)}&format=json&units=${imperial ? "e" : "m"}&numericPrecision=decimal&apiKey=${encodeURIComponent(env.WEATHER_API_KEY)}`,
-    {
-      headers: {
-        "User-Agent": "alveus.gg",
+  let json: unknown;
+  let data: z.infer<ReturnType<typeof currentObservationsSchema>>;
+  try {
+    const response = await fetch(
+      `https://api.weather.com/v2/pws/observations/current?stationId=${encodeURIComponent(stationId)}&format=json&units=${imperial ? "e" : "m"}&numericPrecision=decimal&apiKey=${encodeURIComponent(env.WEATHER_API_KEY)}`,
+      {
+        headers: {
+          "User-Agent": "alveus.gg",
+        },
+        signal: AbortSignal.timeout(timeout * 1000),
       },
-      signal: AbortSignal.timeout(timeout * 1000),
-    },
-  );
-
-  if (response.status !== 200) {
-    throw new Error(
-      `Error fetching weather data: ${response.status} ${response.statusText}`,
-      { cause: await response.text() },
     );
-  }
 
-  const json = await response.json();
-  const data = await currentObservationsSchema(imperial).parseAsync(json);
+    if (response.status !== 200) {
+      throw new Error(
+        `Error fetching weather data: ${response.status} ${response.statusText}`,
+        { cause: await response.text() },
+      );
+    }
+
+    json = await response.json();
+    data = await currentObservationsSchema(imperial).parseAsync(json);
+  } catch (err) {
+    // If we hold the lock, cache the failure until the lock expires so others fail fast
+    // Don't overwrite data from a later lock holder if this write is delayed
+    if (redis && lock) {
+      const remaining = Math.ceil((lock.expiresAt - Date.now()) / 1000);
+      if (remaining > 0) {
+        try {
+          await redis.set(
+            cache,
+            { failed: true },
+            { overwrite: false, expiry: remaining },
+          );
+        } catch (cacheErr) {
+          if (!(cacheErr instanceof RedisValueAlreadyExistsError)) {
+            console.error("Error caching weather failure", cacheErr);
+          }
+        }
+      }
+    }
+    throw err;
+  }
 
   // If we get valid data from the API, and have Redis available, cache it
   if (redis) {
@@ -175,7 +204,7 @@ export async function getCurrentObservation<T extends boolean>(
     if (lock) {
       try {
         const owner = await redis.get(`${cache}:lock`);
-        if (owner === lock) {
+        if (owner === lock.token) {
           await redis.del(`${cache}:lock`);
         }
       } catch (err) {
