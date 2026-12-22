@@ -37,14 +37,7 @@ type AmbassadorV5 = Omit<ActiveAmbassador, "species" | "enclosure"> & {
   };
 };
 
-type AmbassadorV4 = Omit<AmbassadorV5, "plush"> & {
-  clips: [];
-  homepage: null;
-  plush: NonNullable<AmbassadorV5["plush"]> | null;
-};
-
 export type AmbassadorsResponse = {
-  v4: Record<string, AmbassadorV4>;
   v5: Record<string, AmbassadorV5>;
 };
 
@@ -87,21 +80,6 @@ const ambassadorsV5 = typeSafeObjectFromEntries(
     }),
 );
 
-// Keep serving v4 until the v5 extension is released on Twitch.
-const ambassadorsV4 = typeSafeObjectFromEntries(
-  typeSafeObjectEntries(ambassadorsV5).map<[string, AmbassadorV4]>(
-    ([key, ambassador]) => [
-      key,
-      {
-        ...ambassador,
-        clips: [],
-        homepage: null,
-        plush: ambassador.plush ?? null,
-      },
-    ],
-  ),
-);
-
 const headers = {
   // Response can be cached for 30 minutes
   "Cache-Control": "max-age=1800, s-maxage=1800, must-revalidate",
@@ -114,7 +92,7 @@ const headers = {
 
 // API for extension
 export async function GET() {
-  const resp: AmbassadorsResponse = { v4: ambassadorsV4, v5: ambassadorsV5 };
+  const resp: AmbassadorsResponse = { v5: ambassadorsV5 };
   return Response.json(resp, { headers });
 }
 
