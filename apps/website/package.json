@@ -119,6 +119,7 @@
     "@types/country-list": "^2.1.4",
     "@types/jsdom": "^30.0.0",
     "@types/linkify-it": "^5.0.0",
+    "@types/loader-utils": "^3.0.0",
     "@types/lodash": "^4.17.28",
     "@types/luxon": "^3.7.6",
     "@types/node": "^24.19.4",

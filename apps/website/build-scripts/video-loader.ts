@@ -14,10 +14,14 @@ import { dirname, join } from "node:path";
 import ffmpeg from "@ffmpeg-installer/ffmpeg";
 import ffprobe from "@ffprobe-installer/ffprobe";
 import type * as FileType from "file-type";
-import { getHashDigest, interpolateName } from "loader-utils";
+import {
+  type LoaderInterpolateOption,
+  getHashDigest,
+  interpolateName,
+} from "loader-utils";
 import type { LoaderContext as WebpackLoaderContext } from "webpack";
 
-type VideoLoaderOptions = {
+type VideoLoaderOptions = LoaderInterpolateOption & {
   isServer: boolean;
   assetPrefix: string;
   quality?: string;
