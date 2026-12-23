@@ -328,7 +328,7 @@ importers:
         version: 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
       '@trpc/server':
         specifier: ^11.36.8
-        version: 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
+        version: 11.36.8(@types/ws@8.18.1)(next@16.5.2)(typescript@6.0.3)
       '@twurple/api':
         specifier: ^8.2.0
         version: 8.2.0(@twurple/auth@8.2.0)
@@ -500,7 +500,7 @@ importers:
         version: 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
       '@trpc/server':
         specifier: ^11.36.8
-        version: 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
+        version: 11.36.8(@types/ws@8.18.1)(next@16.5.2)(typescript@6.0.3)
       hono:
         specifier: ^5.0.0
         version: 5.0.0
@@ -599,8 +599,8 @@ importers:
         specifier: ^1.10.0
         version: 1.10.0(maplibre-gl@6.21.0)
       '@next/env':
-        specifier: ^16.5.1
-        version: 16.5.1
+        specifier: ^16.5.2
+        version: 16.5.2
       '@paralleldrive/cuid2':
         specifier: ^3.3.0
         version: 3.3.0
@@ -609,7 +609,7 @@ importers:
         version: 0.7.1
       '@sentry/nextjs':
         specifier: ^11.25.0
-        version: 11.25.0(@cloudflare/workers-types@5.20261208.1)(next@16.5.1)(react@19.3.1)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.173.1)
+        version: 11.25.0(@cloudflare/workers-types@5.20261208.1)(next@16.5.2)(react@19.3.1)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.173.1)
       '@t3-oss/env-nextjs':
         specifier: ^0.13.11
         version: 0.13.11(typescript@6.0.3)(valibot@1.6.0)(zod@4.6.7)
@@ -624,13 +624,13 @@ importers:
         version: 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
       '@trpc/next':
         specifier: ^11.36.8
-        version: 11.36.8(@tanstack/react-query@5.108.7)(@trpc/client@11.36.8)(@trpc/react-query@11.36.8)(@trpc/server@11.36.8)(next@16.5.1)(react-dom@19.3.1)(react@19.3.1)(typescript@6.0.3)
+        version: 11.36.8(@tanstack/react-query@5.108.7)(@trpc/client@11.36.8)(@trpc/react-query@11.36.8)(@trpc/server@11.36.8)(next@16.5.2)(react-dom@19.3.1)(react@19.3.1)(typescript@6.0.3)
       '@trpc/react-query':
         specifier: ^11.36.8
         version: 11.36.8(@tanstack/react-query@5.108.7)(@trpc/client@11.36.8)(@trpc/server@11.36.8)(react@19.3.1)(typescript@6.0.3)
       '@trpc/server':
         specifier: ^11.36.8
-        version: 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
+        version: 11.36.8(@types/ws@8.18.1)(next@16.5.2)(typescript@6.0.3)
       '@twurple/chat':
         specifier: ^8.2.0
         version: 8.2.0(@twurple/auth@8.2.0)
@@ -645,10 +645,10 @@ importers:
         version: 1.41.1
       '@vercel/analytics':
         specifier: ^2.0.1
-        version: 2.0.1(next@16.5.1)(react@19.3.1)
+        version: 2.0.1(next@16.5.2)(react@19.3.1)
       '@vercel/functions':
-        specifier: ^3.12.2
-        version: 3.12.2(@aws-sdk/credential-provider-web-identity@3.972.94)(ws@8.23.1)
+        specifier: ^4.0.1
+        version: 4.0.1(@aws-sdk/credential-provider-web-identity@3.972.94)(ws@8.23.1)
       '@xyflow/react':
         specifier: ^13.0.3
         version: 13.0.3(@types/react-dom@19.3.0)(@types/react@19.3.4)(react-dom@19.3.1)(react@19.3.1)(use-sync-external-store@1.6.0)
@@ -692,17 +692,17 @@ importers:
         specifier: ^15.0.2
         version: 15.0.2(react-dom@19.3.1)(react@19.3.1)
       next:
-        specifier: ^16.5.1
-        version: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^16.5.2
+        version: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
       next-auth:
         specifier: ^4.24.15
-        version: 4.24.15(next@16.5.1)(react-dom@19.3.1)(react@19.3.1)
+        version: 4.24.15(next@16.5.2)(react-dom@19.3.1)(react@19.3.1)
       next-sitemap:
         specifier: ^4.2.3
-        version: 4.2.3(next@16.5.1)
+        version: 4.2.3(next@16.5.2)
       next-superjson:
         specifier: ^1.0.7
-        version: 1.0.7(@swc/helpers@0.5.24)(next@16.5.1)(superjson@2.2.7)
+        version: 1.0.7(@swc/helpers@0.5.24)(next@16.5.2)(superjson@2.2.7)
       oauth:
         specifier: ^0.10.2
         version: 0.10.2
@@ -783,8 +783,8 @@ importers:
         specifier: ^2.1.2
         version: 2.1.2
       '@next/eslint-plugin-next':
-        specifier: ^16.5.1
-        version: 16.5.1(eslint@10.17.0)
+        specifier: ^16.5.2
+        version: 16.5.2(eslint@10.17.0)
       '@trivago/prettier-plugin-sort-imports':
         specifier: ^7.0.0
         version: 7.0.0(prettier@3.10.3)
@@ -2320,11 +2320,11 @@ packages:
   '@next/env@13.5.11':
     resolution: {integrity: sha512-fbb2C7HChgM7CemdCY+y3N1n8pcTKdqtQLbC7/EQtPdLvlMUT9JX/dBYl8MMZAtYG4uVMyPFHXckb68q/NRwqg==}
 
-  '@next/env@16.5.1':
-    resolution: {integrity: sha512-D1m3eyvnEKz7i2HtYrcghprEvR5WGLI1AfVaWRmJzdWy2glqibp9r03UGhdqyR5XVKmLVvn7eABIvDDe622CgA==}
+  '@next/env@16.5.2':
+    resolution: {integrity: sha512-Di6JBuWuRgtuQhgECewctcqCKEu3YaPm1zXvLP62ngUPmBYRWYk9zju430k9GHcNmy9PMiWxDfUVvw33ciH42A==}
 
-  '@next/eslint-plugin-next@16.5.1':
-    resolution: {integrity: sha512-3OZEjHBzhqx7EdtYsF0H+u4uDoebQoCsZvnMudKtLV03CYk8dCf2RO+JrvneQHjjlSckQT8QAY7dDE9JRraqrg==}
+  '@next/eslint-plugin-next@16.5.2':
+    resolution: {integrity: sha512-YrZUYplFT3QX2YA8nxIPQcsCGnnv15e2oYXn/Mh3hJyf8Ausd/PlZem3DgmAIO/+POBfYhJGCzSmoLjtUDxFYg==}
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     resolution: {integrity: sha512-eLmNqQUXb15/Rxdax/VJAgumutFqlSs5pcWYFYv/34UXaI9uTaguhBcPCkSlJWzrpmtLhDWR/iF86efmmcglJA==}
@@ -2393,54 +2393,54 @@ packages:
       '@next/safe-image-optimization-wasm32':
         optional: true
 
-  '@next/swc-darwin-arm64@16.5.1':
-    resolution: {integrity: sha512-6FqbasT2/e2spNL/4aBe9OkeKTry6CMqHQ6IFpOLNP6tZCxYoppAIQpXaKb2z35to+JotXh312OG6RGtp0KWXw==}
+  '@next/swc-darwin-arm64@16.5.2':
+    resolution: {integrity: sha512-tDlQYnmmVv6Jh9H05HfH1jzBf/cHSRUtUAgEo0v0XJzoZST/F17xqNBLGKrBvFRgA6t+9twoUNd/kgeSaQeFBg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@next/swc-darwin-x64@16.5.1':
-    resolution: {integrity: sha512-Oo4Opvz+vVZEtIa8aMd8VngQswuCv+9T/erwkWQk503qTTv+x0e7X+JOF7/JeQRLiDM8W/MlWlKkr0BcsN9Y1Q==}
+  '@next/swc-darwin-x64@16.5.2':
+    resolution: {integrity: sha512-sVVJuo9MQJM/GXIJHzUQqtUFzN/7SdK06X1Yexl60EngA1LMPeu+A8JanqtwbwoFVn3Q9tXTiFzQtMdzhgB9OQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@next/swc-linux-arm64-gnu@16.5.1':
-    resolution: {integrity: sha512-HwPS+z+G1hHtme6dZoFRGRc6ftYWKUE0vTUKw4UOAB3eZwQ7xDG07nqpe9r77CC3VCCE44/D6zKT+EUS5/M9VA==}
+  '@next/swc-linux-arm64-gnu@16.5.2':
+    resolution: {integrity: sha512-EiVlglcLpZPTWiZI2ly12mNAgEQYzg4JGFTcW6kgDwfVIOksgwCYcNVBjyf3YOJqYy4CAfOGhCocpJBPn8VYTg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-arm64-musl@16.5.1':
-    resolution: {integrity: sha512-EUDi0kB0vikVzg7u9ptYnhcNIn5k3EkmsAr1VB5TTLoXNoKukzPClFQpZo+l6sSUj1PYUFbeq98mci46LC94tQ==}
+  '@next/swc-linux-arm64-musl@16.5.2':
+    resolution: {integrity: sha512-43ewZ5oYhKAoDmuW/oz2rO9a9kmmY+qurNiysLai4v28kJZq+pMT9b7guk3Iac8LSiM91IrHC6L0dmEqcMoHjQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@next/swc-linux-x64-gnu@16.5.1':
-    resolution: {integrity: sha512-YmxdXdsqOhG78kaoU4XWi5nIurt3QMEr4W1lK/e3NSnDVkfN8V7HZezk61omXtB1D4nxrfVv9l39Zd2L+kkzXQ==}
+  '@next/swc-linux-x64-gnu@16.5.2':
+    resolution: {integrity: sha512-vT0YsV7Q6Jlo5f3ChUAaYsAJQXQu5rxvIFktzmu9lxsnYKODGUT2PYW+LQrIn6MuDG6GF5JqeR71PainF0VmSg==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-x64-musl@16.5.1':
-    resolution: {integrity: sha512-2d8Sa5sZDOBtsPFZs4PonzFU6Od5uVLWofba7ZbUVVIBk6mDnimAtyYoU8RK9JfgUJYolBRJWRaAL7lmATh8xA==}
+  '@next/swc-linux-x64-musl@16.5.2':
+    resolution: {integrity: sha512-YFJUq27gJmRiuQ92UQU3zsvoQ3iLq5N7jnsqzaQc0W3L7xjI3nosEhtoOD7ln6bTNOy7varNIFNBLjK2rTcCrg==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@next/swc-win32-arm64-msvc@16.5.1':
-    resolution: {integrity: sha512-e1WqZja1QchFf4U25ltA8gSWzhkd7TVRHfd3K4QMTo9iOG0zWKI5Pz/2dp+ENabh5JtE+uv7XQNfWu9AenDXTw==}
+  '@next/swc-win32-arm64-msvc@16.5.2':
+    resolution: {integrity: sha512-BJEO7Vx1mmXCEHy65qMDx2/WUoNMyPPmLCcbpHf2XHSplUcS95YgjsbbSgVfE8Xh/ZbF9g1kX8MChFMBEnzI/A==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@next/swc-win32-x64-msvc@16.5.1':
-    resolution: {integrity: sha512-xWyqkDtS21d3PyKdQSHb6EqLAeCePWSADum3rbkEuYsY/ZYoJtS0dJ+qLum4Z8CAMrGRUvDKru+/+5LOH8BC+A==}
+  '@next/swc-win32-x64-msvc@16.5.2':
+    resolution: {integrity: sha512-2iGciBX7tkc7DxJ4VsqDVt7QcmY4F7fUc7Rtgx8IhPpWEF6ghnxUjQdNqZ1TyHnKdHmrzW3b81LSlijwzPtfmA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
@@ -3930,16 +3930,16 @@ packages:
       vue-router:
         optional: true
 
-  '@vercel/cli-config@0.5.0':
-    resolution: {integrity: sha512-ERn+yBAmw/SpMRZnA1CAIUxG2RfA+KbQqLtN41AltXxZSyTDVHfXoZprmXrCVIEQmYdWOQ7grmfyESTAS+K7yA==}
+  '@vercel/cli-config@0.5.1':
+    resolution: {integrity: sha512-vysmbQNNeR01xcp9DMZlKJusTHAQ7H6nwTKgOgIy5u6Q8gmjkRa/cW16wYOCABnMCqtgv1p8no9bDFUphsr6hA==}
 
-  '@vercel/cli-exec@1.1.0':
-    resolution: {integrity: sha512-g7i9LUiBddzrXTi26DzMMbqcFGsKT++2f4ju+JjCVdpMFzVQz/K2eoossmvq0Ca7KryE4hpHcSAE2vY8fWct5Q==}
-    engines: {node: '>= 18'}
+  '@vercel/cli-exec@2.0.0':
+    resolution: {integrity: sha512-qB5O22IFMCOV5AC783P0SSIzn6+MNM8WJYkxDZP8TkAtn/sH03aJovyhRHMPk578kD8A/3RTJmCG4iSyB3JrPg==}
+    engines: {node: '>= 22'}
 
-  '@vercel/functions@3.12.2':
-    resolution: {integrity: sha512-EW6Q6aHVwrZt5bdxAuuGObNnOzU6x+4bJ1rMcTnXVZgbnkqYpKOjXCA4AR2yyz3T0t0HBCVf0nCUnBdRX2kuWw==}
-    engines: {node: '>= 20'}
+  '@vercel/functions@4.0.1':
+    resolution: {integrity: sha512-NVX4pUEH8l+UxfnKuGpTPTLdhukEC3MD7GZaikzh24M4U5fVOb7+3fbYAz1YwfqPkS4Zw2ohiTeYdXSSDISG2g==}
+    engines: {node: '>= 22'}
     peerDependencies:
       '@aws-sdk/credential-provider-web-identity': '*'
       ws: '>=8'
@@ -3949,9 +3949,9 @@ packages:
       ws:
         optional: true
 
-  '@vercel/oidc@5.0.2':
-    resolution: {integrity: sha512-ZCwJ923DzaGq+j5B0LB1cTacQ+kCp9q6QbHkEeRvaDmrYKSBHouzHTEzwjEajpfB/+hw9qKSAD4cQUBTBzSbaw==}
-    engines: {node: '>= 20'}
+  '@vercel/oidc@6.0.1':
+    resolution: {integrity: sha512-bpbK4/FEWrSi7FSBm0xHmthuh8ViVvstzdN2qTVC7gWHP4B+OgSeYPZ1aW9CdP2Iq2ybCIeYvmVbia6l0Lv3QA==}
+    engines: {node: '>= 22'}
 
   '@visx/curve@4.0.1-alpha.0':
     resolution: {integrity: sha512-jRu61Uz274pV1zyioXmboyrLutYbnKsgjj4njSGCnhdXj5GkZvZbg+ThDb6oOzoAnJOBRLz4rzPlWvNJOzuVMg==}
@@ -5757,8 +5757,8 @@ packages:
     peerDependencies:
       next: '>=10'
 
-  next@16.5.1:
-    resolution: {integrity: sha512-xGxfPz9+YECp/Cc9ayKaIYvAJ9QvsHIcI3EI2dffX0f4XRN6JJTOGuys7zZVvQPfYCC5turaww9qfpUjrhGCHw==}
+  next@16.5.2:
+    resolution: {integrity: sha512-FyzA37Qy2PyYXfu8otcZVJc/qnKlzfruypVegdfeSUmA34QQOQHDZ1iYcKLlLMOCDa7i72FE9M3FfhyZblYuYw==}
     engines: {node: '>=20.9.0'}
     hasBin: true
     peerDependencies:
@@ -8431,9 +8431,9 @@ snapshots:
 
   '@next/env@13.5.11': {}
 
-  '@next/env@16.5.1': {}
+  '@next/env@16.5.2': {}
 
-  '@next/eslint-plugin-next@16.5.1(eslint@10.17.0)':
+  '@next/eslint-plugin-next@16.5.2(eslint@10.17.0)':
     dependencies:
       '@eslint-community/eslint-utils': 4.9.1(eslint@10.17.0)
       fast-glob: 3.3.1
@@ -8487,28 +8487,28 @@ snapshots:
       '@next/safe-image-optimization-win32-arm64-msvc': 0.0.5
       '@next/safe-image-optimization-win32-x64-msvc': 0.0.5
 
-  '@next/swc-darwin-arm64@16.5.1':
+  '@next/swc-darwin-arm64@16.5.2':
     optional: true
 
-  '@next/swc-darwin-x64@16.5.1':
+  '@next/swc-darwin-x64@16.5.2':
     optional: true
 
-  '@next/swc-linux-arm64-gnu@16.5.1':
+  '@next/swc-linux-arm64-gnu@16.5.2':
     optional: true
 
-  '@next/swc-linux-arm64-musl@16.5.1':
+  '@next/swc-linux-arm64-musl@16.5.2':
     optional: true
 
-  '@next/swc-linux-x64-gnu@16.5.1':
+  '@next/swc-linux-x64-gnu@16.5.2':
     optional: true
 
-  '@next/swc-linux-x64-musl@16.5.1':
+  '@next/swc-linux-x64-musl@16.5.2':
     optional: true
 
-  '@next/swc-win32-arm64-msvc@16.5.1':
+  '@next/swc-win32-arm64-msvc@16.5.2':
     optional: true
 
-  '@next/swc-win32-x64-msvc@16.5.1':
+  '@next/swc-win32-x64-msvc@16.5.2':
     optional: true
 
   '@noble/hashes@2.0.1': {}
@@ -9032,7 +9032,7 @@ snapshots:
     dependencies:
       '@sentry/core': 11.25.0
 
-  '@sentry/nextjs@11.25.0(@cloudflare/workers-types@5.20261208.1)(next@16.5.1)(react@19.3.1)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.173.1)':
+  '@sentry/nextjs@11.25.0(@cloudflare/workers-types@5.20261208.1)(next@16.5.2)(react@19.3.1)(vite@7.3.8)(webpack@5.113.0)(wrangler@4.173.1)':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.62.2)
@@ -9047,7 +9047,7 @@ snapshots:
       '@sentry/server-runtime-injection': 11.25.0
       '@sentry/server-utils': 11.25.0
       '@sentry/vercel-edge': 11.25.0
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
       rollup: 4.62.2
     transitivePeerDependencies:
       - '@cloudflare/config'
@@ -9334,14 +9334,14 @@ snapshots:
 
   '@trpc/client@11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)':
     dependencies:
-      '@trpc/server': 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
+      '@trpc/server': 11.36.8(@types/ws@8.18.1)(next@16.5.2)(typescript@6.0.3)
       typescript: 6.0.3
 
-  '@trpc/next@11.36.8(@tanstack/react-query@5.108.7)(@trpc/client@11.36.8)(@trpc/react-query@11.36.8)(@trpc/server@11.36.8)(next@16.5.1)(react-dom@19.3.1)(react@19.3.1)(typescript@6.0.3)':
+  '@trpc/next@11.36.8(@tanstack/react-query@5.108.7)(@trpc/client@11.36.8)(@trpc/react-query@11.36.8)(@trpc/server@11.36.8)(next@16.5.2)(react-dom@19.3.1)(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       '@trpc/client': 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
-      '@trpc/server': 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      '@trpc/server': 11.36.8(@types/ws@8.18.1)(next@16.5.2)(typescript@6.0.3)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       typescript: 6.0.3
@@ -9353,16 +9353,16 @@ snapshots:
     dependencies:
       '@tanstack/react-query': 5.108.7(@types/react@19.3.4)(react@19.3.1)
       '@trpc/client': 11.36.8(@trpc/server@11.36.8)(typescript@6.0.3)
-      '@trpc/server': 11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)
+      '@trpc/server': 11.36.8(@types/ws@8.18.1)(next@16.5.2)(typescript@6.0.3)
       react: 19.3.1
       typescript: 6.0.3
 
-  '@trpc/server@11.36.8(@types/ws@8.18.1)(next@16.5.1)(typescript@6.0.3)':
+  '@trpc/server@11.36.8(@types/ws@8.18.1)(next@16.5.2)(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
     optionalDependencies:
       '@types/ws': 8.18.1
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
 
   '@ts-morph/common@0.29.1':
     dependencies:
@@ -9809,31 +9809,31 @@ snapshots:
     dependencies:
       valibot: 1.6.0(typescript@6.0.3)
 
-  '@vercel/analytics@2.0.1(next@16.5.1)(react@19.3.1)':
+  '@vercel/analytics@2.0.1(next@16.5.2)(react@19.3.1)':
     optionalDependencies:
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
       react: 19.3.1
 
-  '@vercel/cli-config@0.5.0':
+  '@vercel/cli-config@0.5.1':
     dependencies:
       xdg-app-paths: 5.1.0
       zod: 4.6.7
 
-  '@vercel/cli-exec@1.1.0':
+  '@vercel/cli-exec@2.0.0':
     dependencies:
       execa: 5.1.1
 
-  '@vercel/functions@3.12.2(@aws-sdk/credential-provider-web-identity@3.972.94)(ws@8.23.1)':
+  '@vercel/functions@4.0.1(@aws-sdk/credential-provider-web-identity@3.972.94)(ws@8.23.1)':
     dependencies:
-      '@vercel/oidc': 5.0.2
+      '@vercel/oidc': 6.0.1
     optionalDependencies:
       '@aws-sdk/credential-provider-web-identity': 3.972.94
       ws: 8.23.1
 
-  '@vercel/oidc@5.0.2':
+  '@vercel/oidc@6.0.1':
     dependencies:
-      '@vercel/cli-config': 0.5.0
-      '@vercel/cli-exec': 1.1.0
+      '@vercel/cli-config': 0.5.1
+      '@vercel/cli-exec': 2.0.0
 
   '@visx/curve@4.0.1-alpha.0':
     dependencies:
@@ -11762,13 +11762,13 @@ snapshots:
 
   neverthrow@7.2.0: {}
 
-  next-auth@4.24.15(next@16.5.1)(react-dom@19.3.1)(react@19.3.1):
+  next-auth@4.24.15(next@16.5.2)(react-dom@19.3.1)(react@19.3.1):
     dependencies:
       '@babel/runtime': 7.29.7
       '@panva/hkdf': 1.2.1
       cookie: 0.7.2
       jose: 4.15.9
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
       oauth: 0.9.15
       openid-client: 5.7.1
       preact: 10.29.7(preact-render-to-string@5.2.6)
@@ -11777,33 +11777,33 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       uuid: 11.1.1
 
-  next-sitemap@4.2.3(next@16.5.1):
+  next-sitemap@4.2.3(next@16.5.2):
     dependencies:
       '@corex/deepmerge': 4.0.43
       '@next/env': 13.5.11
       fast-glob: 3.3.3
       minimist: 1.2.8
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
 
-  next-superjson-plugin@0.6.3(next@16.5.1)(superjson@2.2.7):
+  next-superjson-plugin@0.6.3(next@16.5.2)(superjson@2.2.7):
     dependencies:
       hoist-non-react-statics: 3.3.2
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
       superjson: 2.2.7
 
-  next-superjson@1.0.7(@swc/helpers@0.5.24)(next@16.5.1)(superjson@2.2.7):
+  next-superjson@1.0.7(@swc/helpers@0.5.24)(next@16.5.2)(superjson@2.2.7):
     dependencies:
       '@swc/core': 1.4.17(@swc/helpers@0.5.24)
       '@swc/types': 0.1.12
-      next: 16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
-      next-superjson-plugin: 0.6.3(next@16.5.1)(superjson@2.2.7)
+      next: 16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1)
+      next-superjson-plugin: 0.6.3(next@16.5.2)(superjson@2.2.7)
     transitivePeerDependencies:
       - '@swc/helpers'
       - superjson
 
-  next@16.5.1(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1):
+  next@16.5.2(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(react-dom@19.3.1)(react@19.3.1):
     dependencies:
-      '@next/env': 16.5.1
+      '@next/env': 16.5.2
       '@next/safe-image-optimization': 0.0.5
       '@swc/helpers': 0.5.24
       baseline-browser-mapping: 2.11.15
@@ -11813,14 +11813,14 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       styled-jsx: 5.1.6(@babel/core@7.29.7)(react@19.3.1)
     optionalDependencies:
-      '@next/swc-darwin-arm64': 16.5.1
-      '@next/swc-darwin-x64': 16.5.1
-      '@next/swc-linux-arm64-gnu': 16.5.1
-      '@next/swc-linux-arm64-musl': 16.5.1
-      '@next/swc-linux-x64-gnu': 16.5.1
-      '@next/swc-linux-x64-musl': 16.5.1
-      '@next/swc-win32-arm64-msvc': 16.5.1
-      '@next/swc-win32-x64-msvc': 16.5.1
+      '@next/swc-darwin-arm64': 16.5.2
+      '@next/swc-darwin-x64': 16.5.2
+      '@next/swc-linux-arm64-gnu': 16.5.2
+      '@next/swc-linux-arm64-musl': 16.5.2
+      '@next/swc-linux-x64-gnu': 16.5.2
+      '@next/swc-linux-x64-musl': 16.5.2
+      '@next/swc-win32-arm64-msvc': 16.5.2
+      '@next/swc-win32-x64-msvc': 16.5.2
       '@opentelemetry/api': 1.9.1
       sharp: 0.35.6(@types/node@24.19.5)
     transitivePeerDependencies:
