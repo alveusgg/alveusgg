@@ -673,7 +673,11 @@ const config: NextConfig = {
 
     return config;
   },
+  // Disable AGENTS.md generation with dev commands
+  agentRules: false,
   experimental: {
+    // Disable interactive upgrade prompts with dev commands
+    agentUpgrade: false,
     // Restore scroll position when navigating back
     scrollRestoration: true,
     // Ensure that server-side code is also minified (with source maps)
