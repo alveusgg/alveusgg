@@ -1,6 +1,6 @@
 import { prisma } from "@alveusgg/database";
 
-import { deleteFileStorageObject } from "@/server/utils/file-storage";
+import { deleteExpiredFileStorageObject } from "@/server/utils/file-storage";
 
 export async function cleanupFileStorage({
   maxItems = 100,
@@ -18,7 +18,24 @@ export async function cleanupFileStorage({
     take: maxItems,
   });
 
+  // Spare capacity retries deletions that were claimed but did not finish.
+  // This also drains objects deleted before deletion cleared their expiry,
+  // without delaying newly expired uploads.
+  const unfinishedDeletions =
+    expiredFileStorageObjects.length < maxItems
+      ? await prisma.fileStorageObject.findMany({
+          select: { id: true },
+          where: {
+            expiresAt: { lt: now },
+            deletedAt: { not: null },
+          },
+          take: maxItems - expiredFileStorageObjects.length,
+        })
+      : [];
+
   await Promise.allSettled(
-    expiredFileStorageObjects.map(({ id }) => deleteFileStorageObject(id)),
+    [...expiredFileStorageObjects, ...unfinishedDeletions].map(({ id }) =>
+      deleteExpiredFileStorageObject(id, now),
+    ),
   );
 }
