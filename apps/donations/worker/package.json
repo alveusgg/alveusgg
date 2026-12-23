@@ -33,7 +33,7 @@
     "@sentry/cloudflare": "^11.10.0",
     "@trpc/client": "^11.36.15",
     "@trpc/server": "^11.36.15",
-    "hono": "^5.0.0",
+    "hono": "^5.0.3",
     "superjson": "^2.2.7",
     "zod": "^4.6.7"
   }

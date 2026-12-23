@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@alveusgg/database": "workspace:*",
-    "@sentry/node": "^11.25.0",
+    "@sentry/node": "^11.27.0",
     "@t3-oss/env-core": "^0.13.11",
     "@trpc/client": "^11.36.15",
     "@trpc/server": "^11.36.15",
@@ -25,7 +25,7 @@
     "luxon": "^3.7.2",
     "read-pkg": "^10.1.0",
     "superjson": "^2.2.7",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
