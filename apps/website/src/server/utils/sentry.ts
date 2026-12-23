@@ -49,7 +49,9 @@ function sourceMapFrame(frame: Sentry.StackFrame) {
   const { sources, sourcesContent } = sourceMap.payload;
   const index = sources.findIndex(
     (source) =>
-      source.startsWith("webpack://") && toSourcePath(source) === path,
+      source &&
+      source.startsWith("webpack://") &&
+      toSourcePath(source) === path,
   );
   const lines = sourcesContent?.[index]?.split("\n");
   if (lines) {
