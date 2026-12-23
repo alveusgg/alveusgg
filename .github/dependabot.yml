@@ -43,7 +43,7 @@ updates:
     versioning-strategy: increase
 
     groups:
-      # Create dedicated (grouped) PRs for Next.js/trpc/prisma/tailwind dependencies
+      # Create dedicated (grouped) PRs for certain dependencies
       next:
         patterns:
           - "next"
@@ -66,6 +66,9 @@ updates:
       twurple:
         patterns:
           - "@twurple/*"
+      kubb:
+        patterns:
+          - "@kubb/*"
 
       # Update `dependencies` and `devDependencies` separately
       # Create grouped PRs for minor/patch updates with majors getting dedicated PRs
@@ -88,6 +91,7 @@ updates:
           - "@tailwindcss/*"
           - "@headlessui/react"
           - "@twurple/*"
+          - "@kubb/*"
       development:
         dependency-type: development
         update-types:
@@ -106,6 +110,7 @@ updates:
           - "@tailwindcss/*"
           - "@headlessui/react"
           - "@twurple/*"
+          - "@kubb/*"
 
     # Manually update major versions of `@types/node` with the version specified within .nvmrc
     ignore:
