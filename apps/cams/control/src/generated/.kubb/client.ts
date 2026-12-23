@@ -150,3 +150,13 @@ export const client: ClientInstance = createLazyClient((config) =>
 client.setConfig(defaultConfig);
 
 export const createClient: ClientInstance["createClient"] = client.createClient;
+
+/**
+ * Creates a client from `.kubb/config.ts` and `config` that sends through `fetch`. It takes nothing from the shared `client`.
+ */
+export function createFetch(config: ClientConfig = {}): ClientInstance {
+  const api = createClientCore({ defaultTransport, ...defaultConfig });
+  api.setConfig(config);
+
+  return api;
+}
