@@ -115,7 +115,7 @@
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@ffprobe-installer/ffprobe": "^2.1.2",
     "@next/eslint-plugin-next": "^16.5.1",
-    "@trivago/prettier-plugin-sort-imports": "^6.1.0",
+    "@trivago/prettier-plugin-sort-imports": "^7.0.0",
     "@types/country-list": "^2.1.4",
     "@types/jsdom": "^30.0.0",
     "@types/linkify-it": "^5.0.0",

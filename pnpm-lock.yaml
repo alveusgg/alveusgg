@@ -786,8 +786,8 @@ importers:
         specifier: ^16.5.1
         version: 16.5.1(eslint@10.17.0)
       '@trivago/prettier-plugin-sort-imports':
-        specifier: ^6.1.0
-        version: 6.1.0(prettier@3.10.3)
+        specifier: ^7.0.0
+        version: 7.0.0(prettier@3.10.3)
       '@types/country-list':
         specifier: ^2.1.4
         version: 2.1.4
@@ -859,7 +859,7 @@ importers:
         version: 8.5.35
       prettier-plugin-tailwindcss:
         specifier: ^0.8.1
-        version: 0.8.1(@trivago/prettier-plugin-sort-imports@6.1.0)(prettier@3.10.3)
+        version: 0.8.1(@trivago/prettier-plugin-sort-imports@7.0.0)(prettier@3.10.3)
       tailwindcss:
         specifier: ^4.3.4
         version: 4.3.5
@@ -3434,14 +3434,14 @@ packages:
   '@tokenizer/token@0.3.0':
     resolution: {integrity: sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==}
 
-  '@trivago/prettier-plugin-sort-imports@6.1.0':
-    resolution: {integrity: sha512-UYsX13EZmw8vdDqJRwTkrgRdmVnCZh9M4EXqeaUV26a3/1fViCFxnf5v5+xJJNkXTPX630S7fkH3XxbsRxKOrQ==}
+  '@trivago/prettier-plugin-sort-imports@7.0.0':
+    resolution: {integrity: sha512-2VKIMHq4BdSXW8599MhXWDT4C2VL9DAwYOkWywd9sGuEpZJ/ICzZ2giP4jGuS2L9i1ztbw04+LDKkEmVYKc4nA==}
     engines: {node: '>= 20'}
     peerDependencies:
       '@vue/compiler-sfc': 3.x
-      prettier: 2.x - 3.x
+      prettier: 3.x
       prettier-plugin-ember-template-tag: '>= 2.0.0'
-      prettier-plugin-svelte: 3.x
+      prettier-plugin-svelte: 3.x || 4.x
       svelte: 4.x || 5.x
     peerDependenciesMeta:
       '@vue/compiler-sfc':
@@ -9352,7 +9352,7 @@ snapshots:
 
   '@tokenizer/token@0.3.0': {}
 
-  '@trivago/prettier-plugin-sort-imports@6.1.0(prettier@3.10.3)':
+  '@trivago/prettier-plugin-sort-imports@7.0.0(prettier@3.10.3)':
     dependencies:
       '@babel/generator': 7.29.7
       '@babel/parser': 7.29.7
@@ -12075,11 +12075,11 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier-plugin-tailwindcss@0.8.1(@trivago/prettier-plugin-sort-imports@6.1.0)(prettier@3.10.3):
+  prettier-plugin-tailwindcss@0.8.1(@trivago/prettier-plugin-sort-imports@7.0.0)(prettier@3.10.3):
     dependencies:
       prettier: 3.10.3
     optionalDependencies:
-      '@trivago/prettier-plugin-sort-imports': 6.1.0(prettier@3.10.3)
+      '@trivago/prettier-plugin-sort-imports': 7.0.0(prettier@3.10.3)
 
   prettier@3.10.3: {}
 
