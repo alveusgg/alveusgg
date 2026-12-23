@@ -218,13 +218,13 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.17.0)
       '@kubb/adapter-oas':
-        specifier: ^5.29.3
+        specifier: ^5.41.7
         version: 5.41.7(@scalar/openapi-types@0.9.10)
       '@kubb/cli':
         specifier: ^5.41.7
         version: 5.41.7(@kubb/adapter-oas@5.41.7)
       '@kubb/core':
-        specifier: ^5.29.3
+        specifier: ^5.41.7
         version: 5.41.7
       '@kubb/parser-ts':
         specifier: ^5.41.7
@@ -233,10 +233,10 @@ importers:
         specifier: ^6.10.0
         version: 6.10.0(@kubb/parser-ts@5.41.7)(@kubb/plugin-zod@5.14.2)(typescript@6.0.3)
       '@kubb/plugin-ts':
-        specifier: ^6.0.11
+        specifier: ^6.0.14
         version: 6.0.14(@kubb/parser-ts@5.41.7)(typescript@6.0.3)
       '@kubb/plugin-zod':
-        specifier: ^5.13.11
+        specifier: ^5.14.2
         version: 5.14.2(zod@4.6.7)
       eslint:
         specifier: ^10.17.0
