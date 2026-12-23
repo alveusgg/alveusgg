@@ -113,7 +113,7 @@ const scaleFilter = (width?: number, height?: number) => {
   const heightFilter = height
     ? Math.round(Number(height) / 2) * 2
     : "trunc(ow/a/2)*2";
-  return `-filter:v "scale=w=${widthFilter}:h=${heightFilter}"`;
+  return `scale=w=${widthFilter}:h=${heightFilter}`;
 };
 
 /**
@@ -125,7 +125,8 @@ const videoResized = async (
     extension,
     width,
     height,
-  }: { extension?: string; width?: number; height?: number },
+    fps,
+  }: { extension?: string; width?: number; height?: number; fps?: number },
   args: string[] = [],
   iargs: string[] = [],
 ): Promise<VideoLoaderOutput> => {
@@ -148,6 +149,7 @@ const videoResized = async (
           ctx.context.resourcePath,
           width,
           height,
+          fps,
           ...args,
           ...iargs,
           getHashDigest(ctx.content, "sha1"),
@@ -169,8 +171,11 @@ const videoResized = async (
         `${randomBytes(16).toString("hex")}.${processedExtension}`,
       );
 
-      // Determine the scale filter
-      const scale = width || height ? scaleFilter(width, height) : "";
+      // Combine the filters, as ffmpeg only applies the last -filter:v
+      const filters = [
+        width || height ? scaleFilter(width, height) : "",
+        fps ? `fps=${fps}` : "",
+      ].filter(Boolean);
 
       // Use ffmpeg to change the size to what is requested
       const command = [
@@ -178,7 +183,7 @@ const videoResized = async (
         ...iargs,
         "-i",
         `"${ctx.context.resourcePath}"`,
-        scale,
+        filters.length ? `-filter:v "${filters.join(",")}"` : "",
         ...args,
         "-n",
         `"${tmpFile}"`,
@@ -237,14 +242,24 @@ const getQuality = (options: VideoLoaderOptions, query: string | undefined) => {
   return typeof options.quality === "string" ? options.quality : null;
 };
 
-const defaultTypes = {
+type VideoType = {
+  size: number;
+  type: string;
+  ext: string;
+  fps?: number;
+  args: string[];
+  iargs: string[];
+};
+
+const defaultTypes: Record<"high" | "low" | "poster", VideoType[]> = {
   high: [
     // Heavily compressed h264 720p30 video (no audio)
     {
       size: 720,
       type: "video/mp4",
       ext: "mp4",
-      args: ["-an", "-vcodec libx264", "-filter:v fps=30", "-b:v 1200k"],
+      fps: 30,
+      args: ["-an", "-vcodec libx264", "-b:v 1200k"],
       iargs: [],
     },
   ],
@@ -254,7 +269,8 @@ const defaultTypes = {
       size: 540,
       type: "video/mp4",
       ext: "mp4",
-      args: ["-an", "-vcodec libx264", "-filter:v fps=24", "-b:v 800k"],
+      fps: 24,
+      args: ["-an", "-vcodec libx264", "-b:v 800k"],
       iargs: [],
     },
   ],
@@ -344,10 +360,10 @@ const videoLoader = async (
       ({ type }) => type === raw.type,
     );
     if (resizeOpts.length) {
-      for (const { size, type, ext, args, iargs } of resizeOpts) {
+      for (const { size, type, ext, fps, args, iargs } of resizeOpts) {
         const video = await videoResized(
           ctx,
-          { height: size, extension: ext },
+          { height: size, extension: ext, fps },
           args,
           iargs,
         );
