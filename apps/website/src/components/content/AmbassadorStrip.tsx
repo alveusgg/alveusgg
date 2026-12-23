@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { type ReactNode } from "react";
 
-import { type AmbassadorImage } from "@alveusgg/data/build/ambassadors/images";
+import type { AmbassadorImage } from "@alveusgg/data/build/ambassadors/images";
 
 import { classes } from "@/utils/classes";
 
