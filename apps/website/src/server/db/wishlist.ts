@@ -6,8 +6,7 @@ import { Prisma, prisma } from "@alveusgg/database";
 import { env } from "@/env";
 
 import { logWishlistDonationToNeon } from "@/server/apis/neon-crm";
-import { sendChatMessage } from "@/server/apis/twitch";
-import { getAlertsUserAccount } from "@/server/db/twitch-channels";
+import { sendAlertChatMessage } from "@/server/db/twitch-channels";
 import {
   checkAndFixUploadedImageFileStorageObject,
   deleteFileStorageObject,
@@ -276,18 +275,12 @@ async function sendWishlistDonationChatMessages({
   });
   if (chatChannels.length === 0) return;
 
-  const alertsUser = await getAlertsUserAccount();
   const name = donorName?.replace(/\s+/g, " ").trim() || "Anonymous";
   const message = `alveusLove ${name} donated ${formatPrice(amountCents)} towards ${itemTitle}! ${getShortBaseUrl()}/wishlist`;
   await Promise.all(
     chatChannels.map(async ({ channelId }) => {
       try {
-        await sendChatMessage(
-          alertsUser.accessToken,
-          alertsUser.userId,
-          channelId,
-          message,
-        );
+        await sendAlertChatMessage(channelId, message);
       } catch (err) {
         console.error(
           `Twitch chat message in channel ${channelId} failed (non-fatal):`,

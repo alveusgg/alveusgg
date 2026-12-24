@@ -14,7 +14,6 @@ import {
 import { env } from "@/env";
 
 import { getNeonLogoutUrl, getNeonOAuthConfig } from "@/server/apis/neon";
-import { sendChatMessage } from "@/server/apis/twitch";
 import {
   type PixelWithDonation,
   createDonations,
@@ -27,7 +26,7 @@ import {
   removeDonations,
   renamePixel,
 } from "@/server/db/donations";
-import { getAlertsUserAccount } from "@/server/db/twitch-channels";
+import { sendAlertChatMessage } from "@/server/db/twitch-channels";
 import { triggerPlainDiscordChannelWebhook } from "@/server/outgoing-webhooks";
 import {
   createCheckPermissionMiddleware,
@@ -486,8 +485,6 @@ const sendChatMessages = async (
     metadata: { twitchBroadcasterId?: string };
   })[],
 ) => {
-  const alertsUser = await getAlertsUserAccount();
-
   const pixelsByBroadcasterId = Object.groupBy(
     pixels,
     (pixel) => pixel.metadata.twitchBroadcasterId ?? channels.alveus.id,
@@ -502,9 +499,7 @@ const sendChatMessages = async (
       for (const identifier in users) {
         const pixels = users[identifier];
 
-        await sendChatMessage(
-          alertsUser.accessToken,
-          alertsUser.userId,
+        await sendAlertChatMessage(
           broadcasterId,
           `alveusLove ${identifier} has unlocked ${pixels?.length} ${pluralize("pixel", pixels?.length)}! ${getShortBaseUrl()}/pixels?s=${encodeURIComponent(identifier).replace(/^%40/, "@")}`,
         );

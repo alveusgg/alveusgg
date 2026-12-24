@@ -2,6 +2,7 @@ import { type ChatAlertType, prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
 
+import { sendChatMessage, sendChatMessageAsApp } from "@/server/apis/twitch";
 import { refreshAccessToken } from "@/server/utils/oauth2";
 import { captureException } from "@/server/utils/sentry";
 
@@ -15,7 +16,7 @@ import { channels } from "@/data/twitch";
 export const getAlertsUserId = () =>
   env.TWITCH_ALERTS_USER_ID ?? channels.alveusgg.id;
 
-export async function getAlertsUserAccount() {
+async function getAlertsUserAccount() {
   const userId = getAlertsUserId();
   const account = await prisma.account.findFirst({
     where: {
@@ -32,6 +33,26 @@ export async function getAlertsUserAccount() {
   }
 
   return { userId, accessToken: account.access_token };
+}
+
+// Sends a chat alert with the Chat Bot badge, falling back to the alerts
+// user's own token if the app token can't send (e.g. missing user:bot scope)
+export async function sendAlertChatMessage(
+  broadcasterId: string,
+  message: string,
+) {
+  try {
+    await sendChatMessageAsApp(getAlertsUserId(), broadcasterId, message);
+  } catch (err) {
+    console.error(
+      `Twitch chat alert as bot in channel ${broadcasterId} failed, falling back to user token:`,
+      err,
+    );
+    captureException(err, { tags: { "twitch.channel": broadcasterId } });
+
+    const { userId, accessToken } = await getAlertsUserAccount();
+    await sendChatMessage(accessToken, userId, broadcasterId, message);
+  }
 }
 
 // Turns one chat alert on or off for a channel
