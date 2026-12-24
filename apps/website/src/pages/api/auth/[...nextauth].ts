@@ -6,6 +6,7 @@ import { prisma } from "@alveusgg/database";
 
 import { env } from "@/env";
 
+import { getAlertsUserId } from "@/server/db/twitch-channels";
 import { getRolesForUser } from "@/server/db/users";
 import { checkIsSuperUserId } from "@/server/utils/auth";
 import {
@@ -57,6 +58,7 @@ export const authOptions: NextAuthOptions = {
         where: { userId: user.id, provider: "twitch" },
         select: {
           id: true,
+          providerAccountId: true,
           access_token: true,
           refresh_token: true,
           expires_at: true,
@@ -108,14 +110,20 @@ export const authOptions: NextAuthOptions = {
       }
 
       // Check if we need to ask the client to re-authenticate with additional scopes
-      // Accounts tied to channels in the DB need more scopes for API access
+      // Accounts tied to channels in the DB need more scopes for API access,
+      // and the alerts account also runs the chatbot so needs the bot scopes
+      const requiredScopes = new Set<string>();
       if (
         account.twitchChannelBroadcaster.length ||
         account.twitchChannelModerator.length
       ) {
-        const err = requireScopes(account, scopeGroups.api);
-        if (err) return err;
+        scopeGroups.api.forEach((scope) => requiredScopes.add(scope));
       }
+      if (account.providerAccountId === getAlertsUserId()) {
+        scopeGroups.bot.forEach((scope) => requiredScopes.add(scope));
+      }
+      const err = requireScopes(account, [...requiredScopes]);
+      if (err) return err;
 
       // Include user.id on session
       return {

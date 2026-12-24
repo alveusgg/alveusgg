@@ -9,9 +9,11 @@ import { channels } from "@/data/twitch";
 
 /**
  * The Twitch account that posts the website's chat alerts, like pixel and
- * wishlist donations. Set with TWITCH_ALERTS_USER_ID, or AlveusGG if unset.
+ * wishlist donations, and runs the chatbot. Set with TWITCH_ALERTS_USER_ID,
+ * or AlveusGG if unset.
  */
-const getAlertsUserId = () => env.TWITCH_ALERTS_USER_ID ?? channels.alveusgg.id;
+export const getAlertsUserId = () =>
+  env.TWITCH_ALERTS_USER_ID ?? channels.alveusgg.id;
 
 export async function getAlertsUserAccount() {
   const userId = getAlertsUserId();
