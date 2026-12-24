@@ -42,14 +42,10 @@ async function getApplicationAuthHeaders() {
 }
 
 async function getUserAuthHeaders(userAccessToken: string) {
-  const clientId = env.TWITCH_CLIENT_ID;
-
-  authHeaders = {
-    "Client-Id": clientId,
+  return {
+    "Client-Id": env.TWITCH_CLIENT_ID,
     Authorization: `Bearer ${userAccessToken}`,
-  };
-
-  return authHeaders;
+  } satisfies AuthHeaders;
 }
 
 const paginationSchema = z.object({ cursor: z.string().optional() });
