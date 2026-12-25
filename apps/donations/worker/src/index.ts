@@ -52,7 +52,12 @@ export default Sentry.withSentry<Env, string>(getSentryConfig, {
 
     if (batch.queue.endsWith("donations")) {
       await api.donations.createDonations.mutate({ donations });
-      await env.PIXELS_QUEUE.sendBatch(batch.messages);
+      const pixelMessages = batch.messages.filter(
+        (_, index) => donations[index]?.provider !== "twitchsubscription",
+      );
+      if (pixelMessages.length > 0) {
+        await env.PIXELS_QUEUE.sendBatch(pixelMessages);
+      }
       return;
     }
 
