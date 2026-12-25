@@ -472,9 +472,11 @@ model TwitchChannel {
 
 enum ChatAlertType {
   WISHLIST_DONATION
+  PIXEL_UNLOCK
 }
 
-// Chat alerts posted in a channel's chat, like wishlist donations
+// Chat alerts posted in a channel's chat, like wishlist donations and
+// pixel unlocks
 model TwitchChannelChatAlert {
   channelId String
   alert     ChatAlertType

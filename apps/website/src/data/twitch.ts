@@ -25,6 +25,7 @@ export type Scope = keyof typeof scopeLabels;
 // Chat alerts that can be turned on per channel in the Twitch admin
 export const chatAlertLabels = {
   WISHLIST_DONATION: "Wishlist donations",
+  PIXEL_UNLOCK: "Pixel unlocks",
 } as const satisfies Record<ChatAlertType, string>;
 
 export const isScope = (scope: string): scope is Scope => scope in scopeLabels;

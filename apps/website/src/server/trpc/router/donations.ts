@@ -4,6 +4,8 @@ import type { NextApiRequest } from "next";
 import pluralize from "pluralize";
 import { z } from "zod";
 
+import { prisma } from "@alveusgg/database";
+
 import {
   DonationSchema,
   type Pixel,
@@ -44,7 +46,6 @@ import { captureException } from "@/server/utils/sentry";
 
 import murals, { type MuralId, isMuralId } from "@/data/murals";
 import { permissions } from "@/data/permissions";
-import { channels } from "@/data/twitch";
 
 import { getShortBaseUrl } from "@/utils/short-url";
 
@@ -480,36 +481,46 @@ async function renamePixels(
   return results;
 }
 
+// Announces unlocked pixels in the chat of each channel with pixel alerts
+// turned on in the Twitch admin
 const sendChatMessages = async (
   pixels: (Omit<Pixel, "data"> & {
     metadata: { twitchBroadcasterId?: string };
   })[],
 ) => {
-  const pixelsByBroadcasterId = Object.groupBy(
-    pixels,
-    (pixel) => pixel.metadata.twitchBroadcasterId ?? channels.alveus.id,
-  );
+  // The worker also calls this for donations that didn't unlock any pixels
+  if (pixels.length === 0) return;
 
-  for (const broadcasterId in pixelsByBroadcasterId) {
+  const chatChannels = await prisma.twitchChannelChatAlert.findMany({
+    where: { alert: "PIXEL_UNLOCK" },
+    select: { channelId: true },
+  });
+
+  for (const { channelId } of chatChannels) {
     try {
+      // Pixels from a channel's own charity drive are only announced there
       const users = Object.groupBy(
-        pixelsByBroadcasterId[broadcasterId] ?? [],
+        pixels.filter(
+          ({ metadata }) =>
+            !metadata.twitchBroadcasterId ||
+            metadata.twitchBroadcasterId === channelId,
+        ),
         (pixel) => pixel.identifier,
       );
       for (const identifier in users) {
         const pixels = users[identifier];
 
         await sendAlertChatMessage(
-          broadcasterId,
+          channelId,
           `alveusLove ${identifier} has unlocked ${pixels?.length} ${pluralize("pixel", pixels?.length)}! ${getShortBaseUrl()}/pixels?s=${encodeURIComponent(identifier).replace(/^%40/, "@")}`,
         );
       }
     } catch (err) {
       console.error(
-        `Unable to send chat messages for broadcaster ${broadcasterId}:`,
+        `Unable to send chat messages for broadcaster ${channelId}:`,
         err,
       );
-      captureException(err, { tags: { "twitch.channel": broadcasterId } });
+      captureException(err, { tags: { "twitch.channel": channelId } });
     }
   }
 };
