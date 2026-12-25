@@ -42,14 +42,10 @@ async function getApplicationAuthHeaders() {
 }
 
 async function getUserAuthHeaders(userAccessToken: string) {
-  const clientId = env.TWITCH_CLIENT_ID;
-
-  authHeaders = {
-    "Client-Id": clientId,
+  return {
+    "Client-Id": env.TWITCH_CLIENT_ID,
     Authorization: `Bearer ${userAccessToken}`,
-  };
-
-  return authHeaders;
+  } satisfies AuthHeaders;
 }
 
 const paginationSchema = z.object({ cursor: z.string().optional() });
@@ -566,8 +562,8 @@ const sendChatMessageResponseSchema = z.object({
     .length(1),
 });
 
-export async function sendChatMessage(
-  userAccessToken: string,
+async function postChatMessage(
+  headers: AuthHeaders,
   userId: string,
   broadcasterId: string,
   message: string,
@@ -576,7 +572,7 @@ export async function sendChatMessage(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(await getUserAuthHeaders(userAccessToken)),
+      ...headers,
     },
     body: JSON.stringify({
       sender_id: userId,
@@ -598,6 +594,35 @@ export async function sendChatMessage(
       `Failed to send chat message: ${data?.data[0]?.drop_reason?.message || ""}`,
     );
   }
+}
+
+export async function sendChatMessage(
+  userAccessToken: string,
+  userId: string,
+  broadcasterId: string,
+  message: string,
+) {
+  await postChatMessage(
+    await getUserAuthHeaders(userAccessToken),
+    userId,
+    broadcasterId,
+    message,
+  );
+}
+
+// Sending with an app token gives the message the Chat Bot badge
+// Requires the user to have granted user:bot and be a mod (or have channel:bot)
+export async function sendChatMessageAsApp(
+  userId: string,
+  broadcasterId: string,
+  message: string,
+) {
+  await postChatMessage(
+    await getApplicationAuthHeaders(),
+    userId,
+    broadcasterId,
+    message,
+  );
 }
 
 export async function setupWebhookSubscriptionsForBroadcasters(
