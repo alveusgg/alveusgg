@@ -190,11 +190,14 @@ export async function retryPendingNotificationPushes() {
 async function sendNotificationPushes(notification: Notification) {
   // Get subscriptions in batches and delegate them to separate workers
   const requests = [];
-  let i = 0;
+  let lastId: string | undefined;
   while (true) {
     const subscriptions = await prisma.pushSubscription.findMany({
       select: { id: true },
       where: {
+        // Expired subscriptions are marked as deleted while we're still going
+        // through the batches, so using an offset would skip active ones
+        id: { gt: lastId },
         deletedAt: null,
         p256dh: { not: { equals: null } },
         auth: { not: { equals: null } },
@@ -207,11 +210,12 @@ async function sendNotificationPushes(notification: Notification) {
             }
           : undefined,
       },
+      orderBy: { id: "asc" },
       take: env.PUSH_BATCH_SIZE,
-      skip: env.PUSH_BATCH_SIZE * i++,
     });
 
-    if (subscriptions.length === 0) {
+    lastId = subscriptions.at(-1)?.id;
+    if (!lastId) {
       break;
     }
 
