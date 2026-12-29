@@ -486,6 +486,12 @@ model TwitchChannelChatAlert {
   @@id([channelId, alert])
 }
 
+model YouTubeChannel {
+  channelId String @id
+  handle    String @unique
+  name      String
+}
+
 model RoundsCheck {
   id                  String  @id @default(cuid())
   name                String

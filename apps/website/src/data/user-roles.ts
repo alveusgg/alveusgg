@@ -26,6 +26,10 @@ export const userRoles = {
     label: "Manage Twitch",
     description: "Can manage twitch configuration and credentials",
   },
+  youtubeChannels: {
+    label: "Manage YouTube Channels",
+    description: "Can manage YouTube channel configuration",
+  },
   shortLinks: {
     label: "Short links",
     description: "Can manage short links",

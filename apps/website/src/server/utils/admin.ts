@@ -78,6 +78,11 @@ const menuItems = [
     href: "/admin/twitch",
     permission: permissions.manageTwitchApi,
   },
+  {
+    label: "YouTube Channels",
+    href: "/admin/youtube-channels",
+    permission: permissions.manageYouTubeChannels,
+  },
 ];
 
 export async function getAdminSSP(

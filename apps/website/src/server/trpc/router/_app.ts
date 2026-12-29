@@ -10,6 +10,7 @@ import { adminShowAndTellRouter } from "./admin/show-and-tell";
 import { adminTwitchRouter } from "./admin/twitch";
 import { adminUsersRouter } from "./admin/users";
 import { adminWishlistRouter } from "./admin/wishlist";
+import { adminYouTubeChannelsRouter } from "./admin/youtube-channels";
 import { authRouter } from "./auth";
 import { bingosRouter } from "./bingos";
 import { calendarEventsRouter } from "./calendar-events";
@@ -36,6 +37,7 @@ export const appRouter = router({
   donations: donationsRouter,
   wishlist: wishlistRouter,
   adminWishlist: adminWishlistRouter,
+  adminYouTubeChannels: adminYouTubeChannelsRouter,
   auth: authRouter,
   bingos: bingosRouter,
   calendarEvents: calendarEventsRouter,
