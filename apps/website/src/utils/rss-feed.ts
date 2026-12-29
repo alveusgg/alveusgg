@@ -1,5 +1,7 @@
 import { Feed } from "feed";
 
+import type { YouTubeChannel } from "@alveusgg/database";
+
 import { fetchYouTubeVideosSafe } from "@/server/apis/youtube";
 
 export type RssFeedItem = {
@@ -51,10 +53,10 @@ export type YouTubeRssFeedParameters = {
 
 export async function getYouTubeRssFeedContent(
   options: YouTubeRssFeedParameters,
-  channelIds: string[],
+  channels: YouTubeChannel[],
 ) {
   const latestVideos = await Promise.all(
-    channelIds.map((channelId) => fetchYouTubeVideosSafe(channelId)),
+    channels.map((channel) => fetchYouTubeVideosSafe(channel)),
   ).then((feeds) =>
     feeds.flat().sort((a, b) => b.published.getTime() - a.published.getTime()),
   );

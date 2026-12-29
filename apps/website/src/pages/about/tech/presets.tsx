@@ -1,13 +1,14 @@
 import { Field, Label, Switch } from "@headlessui/react";
-import { type NextPage } from "next";
+import type { InferGetStaticPropsType, NextPage } from "next";
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
+import { getYouTubeChannelByHandle } from "@/server/db/youtube-channels";
+
 import cameras, { type Camera } from "@/data/tech/cameras";
 import { channels } from "@/data/twitch";
-import { channels as youtubeChannels } from "@/data/youtube";
 
 import { classes } from "@/utils/classes";
 import { typeSafeObjectKeys } from "@/utils/helpers";
@@ -58,7 +59,18 @@ const getPositionIcon = (position: number) => {
   return PositionIcon;
 };
 
-const AboutTechPresetsPage: NextPage = () => {
+export const getStaticProps = async () => {
+  const channel = await getYouTubeChannelByHandle("alveus");
+
+  return {
+    props: { youTubeChannelId: channel?.channelId ?? null },
+    revalidate: 3600,
+  };
+};
+
+const AboutTechPresetsPage: NextPage<
+  InferGetStaticPropsType<typeof getStaticProps>
+> = ({ youTubeChannelId }) => {
   const { data: session } = useSession();
   const { subscription } = useSubscriberAccess();
 
@@ -469,7 +481,7 @@ const AboutTechPresetsPage: NextPage = () => {
                   <Twitch channel="alveus" />
                 </Consent>
               )}
-              {embed === "youtube" && (
+              {embed === "youtube" && youTubeChannelId && (
                 <Consent
                   item="stream player"
                   consent="youtube"
@@ -478,7 +490,7 @@ const AboutTechPresetsPage: NextPage = () => {
                   <YouTubeEmbed
                     videoId="live_stream"
                     videoParams={{
-                      channel: youtubeChannels.alveus.id,
+                      channel: youTubeChannelId,
                       autoplay: "1",
                     }}
                   />

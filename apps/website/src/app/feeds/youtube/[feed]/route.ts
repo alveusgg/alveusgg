@@ -1,9 +1,7 @@
-import { channels } from "@/data/youtube";
+import { getYouTubeChannelByHandle } from "@/server/db/youtube-channels";
 
 import { getYouTubeRssFeedContent } from "@/utils/rss-feed";
-
-const isChannel = (channelKey: string): channelKey is keyof typeof channels =>
-  channelKey in channels;
+import { getYouTubeChannelUrl } from "@/utils/youtube";
 
 export async function GET(
   _request: Request,
@@ -11,30 +9,29 @@ export async function GET(
     params,
   }: {
     params: Promise<{
-      channelKey: string;
+      feed: string;
     }>;
   },
 ) {
-  let { channelKey } = await params;
-  if (!channelKey.endsWith(".xml")) {
+  const { feed } = await params;
+  if (!feed.endsWith(".xml")) {
     return new Response("RSS feed endpoint must end in .xml", { status: 404 });
   }
 
-  channelKey = channelKey.slice(0, -4);
-  if (!isChannel(channelKey)) {
-    return new Response("YouTube channel not available", { status: 404 });
-  }
-
   try {
-    const channel = channels[channelKey];
+    const channel = await getYouTubeChannelByHandle(feed.slice(0, -4));
+    if (!channel) {
+      return new Response("YouTube channel not available", { status: 404 });
+    }
+
     const videoFeedContent = await getYouTubeRssFeedContent(
       {
         title: `${channel.name} YouTube Channel Videos`,
         description: `A feed for all new videos on the ${channel.name} YouTube channel`,
         id: `alveus:youtube:channel:${channel.name}`,
-        link: channel.uri,
+        link: getYouTubeChannelUrl(channel.handle),
       },
-      [channel.id],
+      [channel],
     );
 
     return new Response(videoFeedContent, {

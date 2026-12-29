@@ -1,11 +1,26 @@
 import { fetchYouTubeLive } from "@/server/apis/youtube";
-
-import { channels } from "@/data/youtube";
+import { getYouTubeChannelByHandle } from "@/server/db/youtube-channels";
 
 // Equivalent redirect for /live/twitch/chat
-export async function GET() {
+export async function GET(
+  _request: Request,
+  {
+    params,
+  }: {
+    params: Promise<{
+      handle: string;
+    }>;
+  },
+) {
+  const { handle } = await params;
+
   try {
-    const video = await fetchYouTubeLive(channels.alveus.id);
+    const channel = await getYouTubeChannelByHandle(handle);
+    if (!channel) {
+      return new Response("YouTube channel not available", { status: 404 });
+    }
+
+    const video = await fetchYouTubeLive(channel);
     if (!video) {
       return new Response("No live video found", { status: 404 });
     }

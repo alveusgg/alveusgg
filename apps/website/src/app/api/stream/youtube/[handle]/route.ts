@@ -1,9 +1,5 @@
 import { fetchYouTubeVideosSafe } from "@/server/apis/youtube";
-
-import { channels } from "@/data/youtube";
-
-const isChannel = (channel: string): channel is keyof typeof channels =>
-  channel in channels;
+import { getYouTubeChannelByHandle } from "@/server/db/youtube-channels";
 
 // API for chat bot
 export async function GET(
@@ -12,17 +8,19 @@ export async function GET(
     params,
   }: {
     params: Promise<{
-      channel: string;
+      handle: string;
     }>;
   },
 ) {
-  const { channel } = await params;
-  if (!isChannel(channel)) {
-    return new Response("YouTube channel not available", { status: 404 });
-  }
+  const { handle } = await params;
 
   try {
-    const videos = await fetchYouTubeVideosSafe(channels[channel].id);
+    const channel = await getYouTubeChannelByHandle(handle);
+    if (!channel) {
+      return new Response("YouTube channel not available", { status: 404 });
+    }
+
+    const videos = await fetchYouTubeVideosSafe(channel);
     const latest = videos.sort(
       (a, b) => b.published.getTime() - a.published.getTime(),
     )[0];

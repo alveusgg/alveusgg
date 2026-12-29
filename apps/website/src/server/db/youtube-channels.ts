@@ -1,7 +1,10 @@
 import { TRPCError } from "@trpc/server";
+import type { NextApiResponse } from "next";
 import { z } from "zod";
 
 import { prisma } from "@alveusgg/database";
+
+import { captureException } from "@/server/utils/sentry";
 
 const channelIdSchema = z
   .string()
@@ -29,10 +32,31 @@ export async function getYouTubeChannel(channelId: string) {
   return prisma.youTubeChannel.findUnique({ where: { channelId } });
 }
 
+// The database ignores case here, so @alveus also finds @Alveus
+export async function getYouTubeChannelByHandle(handle: string) {
+  return prisma.youTubeChannel.findUnique({ where: { handle } });
+}
+
+/**
+ * Regenerates the static pages that use the channels. The change is already
+ * saved, so a failure is only reported, and the pages catch up with their next
+ * regeneration.
+ */
+export async function revalidateYouTubeChannelPages(res: NextApiResponse) {
+  await Promise.all(
+    ["/", "/about/tech/presets"].map(async (path) => {
+      try {
+        await res.revalidate(path);
+      } catch (err) {
+        console.error(`Failed to revalidate ${path}`, err);
+        captureException(err);
+      }
+    }),
+  );
+}
+
 async function checkHandleIsUnused({ channelId, handle }: YouTubeChannelInput) {
-  const existing = await prisma.youTubeChannel.findUnique({
-    where: { handle },
-  });
+  const existing = await getYouTubeChannelByHandle(handle);
   if (existing && existing.channelId !== channelId)
     throw new TRPCError({
       code: "BAD_REQUEST",

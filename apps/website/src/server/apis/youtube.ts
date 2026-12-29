@@ -1,8 +1,10 @@
 import { z } from "zod";
 
+import type { YouTubeChannel } from "@alveusgg/database";
+
 import { env } from "@/env";
 
-import { channels } from "@/data/youtube";
+import { getYouTubeChannelUrl } from "@/utils/youtube";
 
 const PlaylistItemListResponseSchema = z.object({
   items: z.array(
@@ -47,21 +49,16 @@ const fetchYouTubePlaylist = async (
     const published = item.contentDetails.videoPublishedAt;
     if (!published) return [];
 
-    const custom = Object.values(channels).find(
-      (channel) => channel.id === item.snippet.channelId,
-    );
-
     return {
       id: item.snippet.resourceId.videoId,
       title: item.snippet.title,
       description: item.snippet.description,
       author: {
         id: item.snippet.channelId,
-        name: custom?.name ?? item.snippet.channelTitle,
+        name: item.snippet.channelTitle,
         uri:
-          custom?.uri ??
           "https://youtube.com/channel/" +
-            encodeURIComponent(item.snippet.channelId),
+          encodeURIComponent(item.snippet.channelId),
       },
       published,
     };
@@ -76,9 +73,20 @@ export interface YouTubeVideo {
   published: Date;
 }
 
+const getChannelAuthor = ({
+  channelId,
+  name,
+  handle,
+}: YouTubeChannel): YouTubeVideo["author"] => ({
+  id: channelId,
+  name,
+  uri: getYouTubeChannelUrl(handle),
+});
+
 export const fetchYouTubeVideosSafe = async (
-  channelId: string,
+  channel: YouTubeChannel,
 ): Promise<YouTubeVideo[]> => {
+  const { channelId } = channel;
   if (!channelId.startsWith("UC"))
     throw new Error("Invalid YouTube channel ID");
 
@@ -91,6 +99,7 @@ export const fetchYouTubeVideosSafe = async (
         // If a title contains a hashtag, remove it as a precaution
         // We've seen YouTube accidentally include shorts in this playlist
         .filter((entry) => !/\W#\w/.test(entry.title))
+        .map((entry) => ({ ...entry, author: getChannelAuthor(channel) }))
     );
   } catch (error) {
     console.error(
@@ -137,17 +146,14 @@ const SearchSchema = z.object({
 });
 
 export const fetchYouTubeLive = async (
-  channelId: string,
+  channel: YouTubeChannel,
 ): Promise<YouTubeVideo | null> => {
+  const { channelId } = channel;
   const apiKey = env.YOUTUBE_API_KEY;
   if (!apiKey) throw new Error("Missing YouTube API key");
 
   if (!channelId.startsWith("UC"))
     throw new Error("Invalid YouTube channel ID");
-
-  const custom = Object.values(channels).find(
-    (channel) => channel.id === channelId,
-  );
 
   const resp = await fetch(
     `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&eventType=live&type=video&key=${apiKey}`,
@@ -168,13 +174,7 @@ export const fetchYouTubeLive = async (
     id: live.id.videoId,
     title: live.snippet.title,
     description: live.snippet.description,
-    author: {
-      id: channelId,
-      name: custom?.name ?? live.snippet.channelTitle,
-      uri:
-        custom?.uri ??
-        `https://www.youtube.com/channel/${live.snippet.channelId}`,
-    },
+    author: getChannelAuthor(channel),
     published: new Date(live.snippet.publishedAt),
   };
 };
