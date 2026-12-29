@@ -1,6 +1,7 @@
 import type { YouTubeChannel } from "@alveusgg/database";
 
 import { trpc } from "@/utils/trpc";
+import { getYouTubeChannelUrl } from "@/utils/youtube";
 
 import Link from "@/components/content/Link";
 import { MessageBox } from "@/components/shared/MessageBox";
@@ -24,11 +25,7 @@ function YouTubeChannelRow({
     <tr className="border-b border-gray-700">
       <td className="p-1">{channel.name}</td>
       <td className="p-1">
-        <Link
-          href={`https://www.youtube.com/@${encodeURIComponent(channel.handle)}`}
-          external
-          dark
-        >
+        <Link href={getYouTubeChannelUrl(channel.handle)} external dark>
           @{channel.handle}
         </Link>
       </td>

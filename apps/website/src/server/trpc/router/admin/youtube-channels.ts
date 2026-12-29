@@ -5,6 +5,7 @@ import {
   deleteYouTubeChannel,
   editYouTubeChannel,
   getYouTubeChannels,
+  revalidateYouTubeChannelPages,
   youTubeChannelSchema,
 } from "@/server/db/youtube-channels";
 import {
@@ -24,19 +25,22 @@ export const adminYouTubeChannelsRouter = router({
 
   createChannel: permittedProcedure
     .input(youTubeChannelSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       await createYouTubeChannel(input);
+      await revalidateYouTubeChannelPages(ctx.res);
     }),
 
   editChannel: permittedProcedure
     .input(youTubeChannelSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       await editYouTubeChannel(input);
+      await revalidateYouTubeChannelPages(ctx.res);
     }),
 
   deleteChannel: permittedProcedure
     .input(z.string())
-    .mutation(async ({ input: channelId }) => {
+    .mutation(async ({ ctx, input: channelId }) => {
       await deleteYouTubeChannel(channelId);
+      await revalidateYouTubeChannelPages(ctx.res);
     }),
 });

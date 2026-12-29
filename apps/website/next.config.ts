@@ -554,12 +554,18 @@ const config: NextConfig = {
       destination: "https://www.youtube.com/@Alveus/live",
       permanent: true,
     },
-    // Handled by app/live/youtube/chat/route.ts as the link changes with each stream
-    // {
-    //   source: "/live/youtube",
-    //   destination: "https://www.youtube.com/@Alveus/live/chat",
-    //   permanent: true,
-    // },
+    // Handled by app/live/youtube/[handle]/chat/route.ts as the link changes with each stream
+    {
+      source: "/live/youtube/chat",
+      destination: "/live/youtube/alveus/chat",
+      permanent: true,
+    },
+    // The feed was named highlights before feeds used the channel handles
+    {
+      source: "/feeds/youtube/highlights.xml",
+      destination: "/feeds/youtube/alveushighlights.xml",
+      permanent: true,
+    },
     {
       source: "/updates/ical",
       destination: `https://api.twitch.tv/helix/schedule/icalendar?broadcaster_id=${channels.alveus.id}`,
@@ -578,6 +584,11 @@ const config: NextConfig = {
     {
       source: "/l/:slug*",
       destination: "/go/:slug*",
+    },
+    // Legacy channel name, not a redirect as chat bots might not follow it
+    {
+      source: "/api/stream/youtube/highlights",
+      destination: "/api/stream/youtube/alveushighlights",
     },
   ],
   headers: async () =>

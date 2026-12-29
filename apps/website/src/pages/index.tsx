@@ -13,8 +13,7 @@ import animalQuestEpisodes from "@alveusgg/data/build/animal-quest";
 import { getIUCNStatus } from "@alveusgg/data/build/iucn";
 
 import { fetchYouTubeVideosSafe } from "@/server/apis/youtube";
-
-import { channels as youTubeChannels } from "@/data/youtube";
+import { getYouTubeChannels } from "@/server/db/youtube-channels";
 
 import { shuffle } from "@/utils/array";
 import { classes } from "@/utils/classes";
@@ -225,9 +224,9 @@ const help = [
 ] as const;
 
 export const getStaticProps = async () => {
-  const channels = [youTubeChannels.alveus.id, youTubeChannels.highlights.id];
+  const channels = await getYouTubeChannels();
   const latestVideos = await Promise.all(
-    channels.map((channelId) => fetchYouTubeVideosSafe(channelId)),
+    channels.map((channel) => fetchYouTubeVideosSafe(channel)),
   ).then((feeds) =>
     feeds
       .flat()
@@ -244,6 +243,7 @@ export const getStaticProps = async () => {
 
   return {
     props: {
+      channels: channels.map(({ name, handle }) => ({ name, handle })),
       videos: latestVideos,
       randomAmbassadors,
     },
@@ -252,6 +252,7 @@ export const getStaticProps = async () => {
 };
 
 const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
+  channels,
   videos,
   randomAmbassadors,
 }) => {
@@ -313,13 +314,13 @@ const Home: NextPage<InferGetStaticPropsType<typeof getStaticProps>> = ({
           title="All Alveus Sanctuary YouTube Videos"
           href="/feeds/youtube/all.xml"
         />
-        {Object.entries(youTubeChannels).map(([channelKey, channel]) => (
+        {channels.map(({ name, handle }) => (
           <link
-            key={channelKey}
+            key={handle}
             rel="alternate"
             type="application/rss+xml"
-            title={`${channel.name} YouTube Channel Videos`}
-            href={`/feeds/youtube/${channelKey}.xml`}
+            title={`${name} YouTube Channel Videos`}
+            href={`/feeds/youtube/${encodeURIComponent(handle.toLowerCase())}.xml`}
           />
         ))}
       </Meta>

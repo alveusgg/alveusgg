@@ -1,11 +1,10 @@
-import { channels } from "@/data/youtube";
+import { env } from "@/env";
+
+import { getYouTubeChannels } from "@/server/db/youtube-channels";
 
 import { getYouTubeRssFeedContent } from "@/utils/rss-feed";
 
 export async function GET() {
-  const channelUrl = channels.alveus.uri;
-  const channelIds = Object.values(channels).map((channel) => channel.id);
-
   try {
     const videoFeedContent = await getYouTubeRssFeedContent(
       {
@@ -13,9 +12,9 @@ export async function GET() {
         description:
           "A feed for all new videos on all Alveus Sanctuary YouTube channels",
         id: "alveus:youtube:channel:all",
-        link: channelUrl,
+        link: env.NEXT_PUBLIC_BASE_URL,
       },
-      channelIds,
+      await getYouTubeChannels(),
     );
 
     return new Response(videoFeedContent, {
