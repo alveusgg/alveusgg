@@ -1,3 +1,12 @@
+export function getCountry(location: string) {
+  const country = location
+    .substring(location.lastIndexOf(",") + 1)
+    .trim()
+    .toUpperCase();
+
+  return country === "" || country === "OTHER" ? undefined : country;
+}
+
 export function extractInfoFromMapFeatures(
   mapFeatures: { id: string; location: string }[],
 ) {
@@ -9,12 +18,9 @@ export function extractInfoFromMapFeatures(
 
     locations.add(location);
 
-    const country = location
-      .substring(location.lastIndexOf(",") + 1)
-      .trim()
-      .toUpperCase();
+    const country = getCountry(location);
 
-    if (country !== "" && country !== "OTHER" && !countries.has(country)) {
+    if (country && !countries.has(country)) {
       countries.add(country);
       postsFromANewLocation.add(id);
     }

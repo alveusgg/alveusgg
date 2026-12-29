@@ -380,6 +380,7 @@ model ShowAndTellEntry {
   approvedAt          DateTime?
   seenOnStreamAt      DateTime?
   seenOnStream        Boolean   @default(false)
+  newLocation         Boolean   @default(false)
   volunteeringMinutes Int?
   location            String?
   longitude           Float?
