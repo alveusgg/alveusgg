@@ -132,7 +132,7 @@ export async function copyNotification(notificationId: string) {
 
 export async function retryPendingNotificationPushes() {
   const requests = [];
-  let i = 0;
+  let lastPush: { notificationId: string; subscriptionId: string } | undefined;
   const now = new Date();
   const retryConditions = exponentialDelays.map((delay, attempts) => ({
     attempts: attempts,
@@ -151,12 +151,26 @@ export async function retryPendingNotificationPushes() {
         processingStatus: "PENDING",
         expiresAt: { gte: now },
         OR: retryConditions,
+        // Workers can move earlier pushes out of PENDING between batches.
+        // Continue after the last pair even if it no longer matches.
+        AND: lastPush
+          ? {
+              OR: [
+                { notificationId: { gt: lastPush.notificationId } },
+                {
+                  notificationId: lastPush.notificationId,
+                  subscriptionId: { gt: lastPush.subscriptionId },
+                },
+              ],
+            }
+          : undefined,
       },
+      orderBy: [{ notificationId: "asc" }, { subscriptionId: "asc" }],
       take: env.PUSH_BATCH_SIZE,
-      skip: env.PUSH_BATCH_SIZE * i++,
     });
 
-    if (pendingPushes.length === 0) {
+    lastPush = pendingPushes.at(-1);
+    if (!lastPush) {
       break;
     }
 
