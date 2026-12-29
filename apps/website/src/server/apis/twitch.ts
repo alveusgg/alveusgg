@@ -341,6 +341,83 @@ export async function getCurrentVod(userId: string) {
   return videos.data.find((video) => video.stream_id === stream.id) ?? null;
 }
 
+/** Link to this exact moment in the current VoD, if the channel is live. */
+export async function getCurrentVodTimestampUrl(userId: string) {
+  const vod = await getCurrentVod(userId);
+  if (!vod) return null;
+
+  // Get the timestamp for the current VoD based on the elapsed time since its creation
+  const elapsed = Math.max(
+    0,
+    Math.floor((Date.now() - new Date(vod.created_at).getTime()) / 1000),
+  );
+  const hours = Math.floor(elapsed / 3600);
+  const minutes = Math.floor((elapsed % 3600) / 60);
+  const seconds = elapsed % 60;
+  const url = new URL(vod.url);
+  url.searchParams.set("t", `${hours}h${minutes}m${seconds}s`);
+  return url.toString();
+}
+
+const categoriesResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      box_art_url: z.string(),
+    }),
+  ),
+});
+
+export async function searchCategories(query: string) {
+  const response = await fetch(
+    `https://api.twitch.tv/helix/search/categories?${new URLSearchParams({
+      query,
+      first: "10",
+    })}`,
+    { method: "GET", headers: await getApplicationAuthHeaders() },
+  );
+
+  const json = await response.json();
+  if (response.status !== 200) {
+    console.error(json);
+    throw new Error("Failed to search categories!");
+  }
+
+  // Twitch returns null instead of an empty list when nothing matches
+  if (json.data === null) return [];
+  return (await categoriesResponseSchema.parseAsync(json)).data;
+}
+
+// Twitch only accepts the broadcaster's own token here, not a moderator's or
+// an app token, and it needs the channel:manage:broadcast scope
+export async function updateChannelInformation(
+  userAccessToken: string,
+  broadcasterId: string,
+  { title, categoryId }: { title: string; categoryId: string },
+) {
+  const response = await fetch(
+    `https://api.twitch.tv/helix/channels?${new URLSearchParams({
+      broadcaster_id: broadcasterId,
+    })}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...(await getUserAuthHeaders(userAccessToken)),
+      },
+      body: JSON.stringify({ title, game_id: categoryId }),
+    },
+  );
+
+  if (response.status !== 204) {
+    console.error(await response.text());
+    throw new Error(
+      `Failed to update channel information! (HTTP ${response.status})`,
+    );
+  }
+}
+
 const scheduleSegmentSchema = z.object({
   id: z.string(),
   start_time: z.iso.datetime(),

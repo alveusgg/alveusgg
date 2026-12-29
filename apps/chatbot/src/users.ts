@@ -1,3 +1,5 @@
+import type { ChatUser } from "@twurple/chat";
+
 import { env } from "@/env";
 import { getUserRoles } from "@/db/users";
 
@@ -16,6 +18,18 @@ export async function checkUserIsAllowedToSendNotifications(userId: string) {
 
   const useRoles = await getRolesForUser(userId);
   return useRoles.includes(notificationsUserRole);
+}
+
+export async function checkUserIsAllowedToStartSegments({
+  userId,
+  isMod,
+  isBroadcaster,
+}: Pick<ChatUser, "userId" | "isMod" | "isBroadcaster">) {
+  return (
+    isMod ||
+    isBroadcaster ||
+    (await checkUserIsAllowedToSendNotifications(userId))
+  );
 }
 
 const userRoleCache = new Map<string, UserRoleCacheEntry>();

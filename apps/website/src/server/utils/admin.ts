@@ -28,6 +28,11 @@ const menuItems = [
     permission: permissions.manageCalendarEvents,
   },
   {
+    label: "Stream Segments",
+    href: "/admin/stream-segments",
+    permission: permissions.manageStreamSegments,
+  },
+  {
     label: "Short Links",
     href: "/admin/short-links",
     permission: permissions.manageShortLinks,
