@@ -127,9 +127,9 @@ export const regularEventsWeekly = [
   [
     mayaStream,
     {
-      title: "Kayla Stream",
+      title: "We Outside w/ Hassan",
       description:
-        "Join Kayla as she covers educational topics and answers all your questions.",
+        "Join Hassan as he covers educational topics and answers all your questions.",
       category: "Alveus Regular Stream",
       link: "https://twitch.tv/alveus",
       startTime: { hour: 13, minute: 0 },
