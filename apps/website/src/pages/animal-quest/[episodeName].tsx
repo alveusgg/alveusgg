@@ -35,6 +35,7 @@ import JsonLD from "@/components/content/JsonLD";
 import Link from "@/components/content/Link";
 import List from "@/components/content/List";
 import Meta from "@/components/content/Meta";
+import PrevNextNav from "@/components/content/PrevNextNav";
 import Section from "@/components/content/Section";
 import {
   StreamEmbed,
@@ -50,18 +51,25 @@ import leafRightImage2 from "@/assets/floral/leaf-right-2.png";
 
 import { ambassadorImageHover } from "@/pages/ambassadors";
 
-const episodes: Record<string, AnimalQuestWithEpisode> = animalQuest
-  .map((episode, idx) => ({
-    ...episode,
-    episode: idx + 1,
-  }))
-  .reduce(
+const numberedEpisodes = animalQuest.map((episode, idx) => ({
+  ...episode,
+  episode: idx + 1,
+}));
+
+const episodes: Record<string, AnimalQuestWithEpisode> =
+  numberedEpisodes.reduce(
     (obj, episode) => ({
       ...obj,
       [sentenceToKebab(episode.edition)]: episode,
     }),
     {},
   );
+
+const getEpisodeNavItem = (episode: AnimalQuestWithEpisode | undefined) =>
+  episode && {
+    label: episode.edition,
+    href: `/animal-quest/${sentenceToKebab(episode.edition)}`,
+  };
 
 const getPreziEmbed = (id: string): string => {
   const url = new URL(`https://prezi.com/p/embed/${encodeURIComponent(id)}`);
@@ -331,7 +339,7 @@ const AnimalQuestEpisodePage: NextPage<AnimalQuestEpisodePageProps> = ({
             />
           </Box>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between lg:flex-nowrap">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 lg:flex-nowrap">
             <div className="flex flex-wrap items-start gap-x-8 gap-y-2 py-4">
               <h2 className="sr-only">Episode Information</h2>
 
@@ -393,9 +401,15 @@ const AnimalQuestEpisodePage: NextPage<AnimalQuestEpisodePageProps> = ({
               </div>
             </div>
 
-            <Button href="/animal-quest" dark>
-              Discover more episodes
-            </Button>
+            <PrevNextNav
+              label="Animal Quest episodes"
+              previous={getEpisodeNavItem(
+                numberedEpisodes[episode.episode - 2],
+              )}
+              next={getEpisodeNavItem(numberedEpisodes[episode.episode])}
+              dark
+              className="max-w-full shrink-0 flex-row lg:max-w-2/5 sm:[&>a]:max-w-none"
+            />
           </div>
 
           <div className="mt-4 w-full space-y-4">
