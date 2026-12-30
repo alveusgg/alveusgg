@@ -316,6 +316,20 @@ const AmbassadorPage: NextPage<AmbassadorPageProps> = ({
   );
 
   const prevNext = useMemo(() => getPrevNext(ambassadorKey), [ambassadorKey]);
+  const prevNextNav = prevNext && (
+    <PrevNextNav
+      label="Ambassadors"
+      previous={prevNext.previous}
+      next={prevNext.next}
+      className={
+        others.length > 0
+          ? "mt-10 border-t border-alveus-green-200 pt-8"
+          : undefined
+      }
+    />
+  );
+  const enclosureBackground =
+    highlights.length > 0 ? undefined : "bg-alveus-green-100";
 
   const [carouselLightboxOpen, setCarouselLightboxOpen] = useState<string>();
 
@@ -735,7 +749,7 @@ const AmbassadorPage: NextPage<AmbassadorPageProps> = ({
 
       {/* Hidden when the ambassador lives alone or is retired. Tan after the
           dark highlights, light green when it follows the tan main section */}
-      {others.length > 0 && (
+      {others.length > 0 ? (
         <AmbassadorStrip
           heading={<>Meet others in the {enclosure.name}</>}
           headingId="enclosure"
@@ -749,31 +763,16 @@ const AmbassadorPage: NextPage<AmbassadorPageProps> = ({
             label: "View all ambassadors by enclosure",
             href: "/ambassadors#enclosures",
           }}
-          className={highlights.length > 0 ? undefined : "bg-alveus-green-100"}
-        />
-      )}
-
-      {/* Last section before the footer, same background as the strip. When
-          the strip is shown, this continues it below a divider, so the two
-          read as one section */}
-      {prevNext && (
-        <Section
-          className={classes(
-            others.length > 0 ? "pt-2 pb-8" : "py-8",
-            ambassador.clips.length === 0 && "bg-alveus-green-100",
-          )}
+          className={enclosureBackground}
         >
-          <PrevNextNav
-            label="Ambassadors"
-            previous={prevNext.previous}
-            next={prevNext.next}
-            className={
-              others.length > 0
-                ? "border-t border-alveus-green-200 pt-8"
-                : undefined
-            }
-          />
-        </Section>
+          {prevNextNav}
+        </AmbassadorStrip>
+      ) : (
+        prevNextNav && (
+          <Section className={classes("py-8", enclosureBackground)}>
+            {prevNextNav}
+          </Section>
+        )
       )}
     </>
   );

@@ -29,6 +29,7 @@ type AmbassadorStripProps = {
   // Secondary action, shown as a link on the heading row
   action?: { label: string; href: string };
   className?: string;
+  children?: ReactNode;
 };
 
 // Row of ambassador photo cards with a heading and an optional link, e.g. the
@@ -39,6 +40,7 @@ const AmbassadorStrip = ({
   items,
   action,
   className,
+  children,
 }: AmbassadorStripProps) => {
   return (
     <Section className={classes("py-8", className)}>
@@ -93,6 +95,8 @@ const AmbassadorStrip = ({
           </li>
         ))}
       </ul>
+
+      {children}
     </Section>
   );
 };
