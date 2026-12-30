@@ -30,7 +30,7 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "dotenv": "^18.0.10",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.1",
     "tsdown": "^0.23.10"
   },
   "exports": {
