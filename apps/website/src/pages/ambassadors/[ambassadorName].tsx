@@ -49,6 +49,9 @@ import Link from "@/components/content/Link";
 import List from "@/components/content/List";
 import Meta from "@/components/content/Meta";
 import PartialDateDiff from "@/components/content/PartialDateDiff";
+import PrevNextNav, {
+  type PrevNextItem,
+} from "@/components/content/PrevNextNav";
 import Section from "@/components/content/Section";
 import { YouTubeEmbed, YouTubePreview } from "@/components/content/YouTube";
 
@@ -239,6 +242,45 @@ export const getStaticProps: GetStaticProps<AmbassadorPageProps> = async (
   };
 };
 
+// Previous/next in the same order as the /ambassadors grid, wrapping around.
+// Retired ambassadors aren't in the grid, so their pages have no prev/next.
+const activeAmbassadors = typeSafeObjectEntries(ambassadors).filter(
+  isActiveAmbassadorEntry,
+);
+
+const prevNextItem = ([
+  key,
+  ambassador,
+]: (typeof activeAmbassadors)[number]): PrevNextItem => {
+  const image = getAmbassadorImages(key)[0];
+  return {
+    label: ambassador.name,
+    href: `/ambassadors/${camelToKebab(key)}`,
+    image: (
+      <Image
+        src={image.src}
+        alt=""
+        width={96}
+        className="size-10 shrink-0 rounded-full object-cover"
+        style={{ objectPosition: image.position }}
+      />
+    ),
+  };
+};
+
+const getPrevNext = (ambassadorKey: AmbassadorKey) => {
+  const idx = activeAmbassadors.findIndex(([key]) => key === ambassadorKey);
+  if (idx === -1) return undefined;
+
+  const count = activeAmbassadors.length;
+  const previous = activeAmbassadors[(idx - 1 + count) % count];
+  const next = activeAmbassadors[(idx + 1) % count];
+  return {
+    previous: previous && prevNextItem(previous),
+    next: next && prevNextItem(next),
+  };
+};
+
 const stringifyLifespan = (value: number | { min: number; max: number }) => {
   return typeof value === "number" ? `${value}` : `${value.min}-${value.max}`;
 };
@@ -272,6 +314,22 @@ const AmbassadorPage: NextPage<AmbassadorPageProps> = ({
             ),
     [ambassador, ambassadorKey],
   );
+
+  const prevNext = useMemo(() => getPrevNext(ambassadorKey), [ambassadorKey]);
+  const prevNextNav = prevNext && (
+    <PrevNextNav
+      label="Ambassadors"
+      previous={prevNext.previous}
+      next={prevNext.next}
+      className={
+        others.length > 0
+          ? "mt-10 border-t border-alveus-green-200 pt-8"
+          : undefined
+      }
+    />
+  );
+  const enclosureBackground =
+    highlights.length > 0 ? undefined : "bg-alveus-green-100";
 
   const [carouselLightboxOpen, setCarouselLightboxOpen] = useState<string>();
 
@@ -691,7 +749,7 @@ const AmbassadorPage: NextPage<AmbassadorPageProps> = ({
 
       {/* Hidden when the ambassador lives alone or is retired. Tan after the
           dark highlights, light green when it follows the tan main section */}
-      {others.length > 0 && (
+      {others.length > 0 ? (
         <AmbassadorStrip
           heading={<>Meet others in the {enclosure.name}</>}
           headingId="enclosure"
@@ -705,8 +763,16 @@ const AmbassadorPage: NextPage<AmbassadorPageProps> = ({
             label: "View all ambassadors by enclosure",
             href: "/ambassadors#enclosures",
           }}
-          className={highlights.length > 0 ? undefined : "bg-alveus-green-100"}
-        />
+          className={enclosureBackground}
+        >
+          {prevNextNav}
+        </AmbassadorStrip>
+      ) : (
+        prevNextNav && (
+          <Section className={classes("py-8", enclosureBackground)}>
+            {prevNextNav}
+          </Section>
+        )
       )}
     </>
   );
