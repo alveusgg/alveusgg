@@ -176,13 +176,19 @@ export function createInterceptorStack<
  * ```
  */
 export function toRequestInit(request: ResolvedRequest): RequestInit {
+  // `request.signal` already holds a signal set in `options`. React Native types `RequestInit.signal`
+  // without `null`, so the key stays out when there is no signal.
+  const {
+    signal: _signal,
+    ...options
+  }: NonNullable<ResolvedRequest["options"]> = request.options ?? {};
   const init: RequestInit = {
-    ...request.options,
+    ...options,
     method: request.method,
     headers: request.headers,
     body: request.body ?? null,
-    signal: request.signal ?? null,
   };
+  if (request.signal) init.signal = request.signal;
   if (request.credentials) init.credentials = request.credentials;
   return init;
 }
