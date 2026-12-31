@@ -12,7 +12,7 @@ import {
   TwitchRevocationPayload,
 } from "./schema";
 
-interface TwitchDonationProviderConfig {
+export interface TwitchDonationProviderConfig {
   secret: string;
 }
 
