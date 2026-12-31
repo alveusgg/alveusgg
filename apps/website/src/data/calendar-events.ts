@@ -1,5 +1,8 @@
 import { type CalendarEvent } from "@alveusgg/database";
 
+import { channels } from "@/data/twitch";
+import { channels as youtubeChannels } from "@/data/youtube";
+
 import { getLinkDisplayText } from "@/utils/link-display";
 
 type StandardCategory = {
@@ -51,15 +54,15 @@ type FrequentLink = {
 export const frequentLinks: FrequentLink[] = [
   {
     label: "Alveus Twitch",
-    url: "https://twitch.tv/alveus",
+    url: `https://twitch.tv/${channels.alveus.username}`,
   },
   {
     label: "Alveus YouTube",
-    url: "https://youtube.com/@Alveus",
+    url: youtubeChannels.alveus.uri,
   },
   {
     label: "Maya Twitch",
-    url: "https://twitch.tv/maya",
+    url: `https://twitch.tv/${channels.maya.username}`,
   },
   {
     label: "Maya YouTube",
