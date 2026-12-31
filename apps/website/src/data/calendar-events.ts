@@ -1,6 +1,7 @@
-import { type DateObjectUnits } from "luxon";
-
 import { type CalendarEvent } from "@alveusgg/database";
+
+import { channels } from "@/data/twitch";
+import { channels as youtubeChannels } from "@/data/youtube";
 
 import { getLinkDisplayText } from "@/utils/link-display";
 
@@ -53,15 +54,15 @@ type FrequentLink = {
 export const frequentLinks: FrequentLink[] = [
   {
     label: "Alveus Twitch",
-    url: "https://twitch.tv/alveus",
+    url: `https://twitch.tv/${channels.alveus.username}`,
   },
   {
     label: "Alveus YouTube",
-    url: "https://youtube.com/@Alveus",
+    url: youtubeChannels.alveus.uri,
   },
   {
     label: "Maya Twitch",
-    url: "https://twitch.tv/maya",
+    url: `https://twitch.tv/${channels.maya.username}`,
   },
   {
     label: "Maya YouTube",
@@ -93,88 +94,3 @@ export const getFormattedTitle = (
     ? title
     : `${title} @ ${getLinkDisplayText(event.link)}`;
 };
-
-type RegularEvent = Pick<
-  CalendarEvent,
-  "title" | "description" | "category" | "link"
-> & {
-  startTime?: Pick<DateObjectUnits, "hour" | "minute">;
-};
-
-const animalCareChats: RegularEvent = {
-  title: "Animal Care Chats",
-  description:
-    "Join animal care staff as they carry out their daily tasks and answer your questions.",
-  category: "Alveus Regular Stream",
-  link: "https://twitch.tv/alveus",
-  startTime: { hour: 13, minute: 0 },
-};
-
-const mayaStream: RegularEvent = {
-  title: "Maya Stream",
-  description: "Tune in to see what Maya is up to today!",
-  category: "Maya Stream",
-  link: "https://twitch.tv/maya",
-  startTime: { hour: 10, minute: 30 },
-};
-
-export const regularEventsWeekly = [
-  // Monday
-  [mayaStream, animalCareChats],
-  // Tuesday
-  [animalCareChats],
-  // Wednesday
-  [
-    mayaStream,
-    {
-      title: "Kayla Stream",
-      description:
-        "Join Kayla as she covers educational topics and answers all your questions.",
-      category: "Alveus Regular Stream",
-      link: "https://twitch.tv/alveus",
-      startTime: { hour: 13, minute: 0 },
-    },
-    {
-      title: "Chat Chats w/ Evan",
-      description:
-        "Join Evan as he chats all things bugs with chat and answers all your questions.",
-      category: "Alveus Regular Stream",
-      link: "https://twitch.tv/alveus",
-      startTime: { hour: 21, minute: 0 },
-    },
-  ],
-  // Thursday
-  [
-    {
-      title: "FAID Stream",
-      description:
-        "Join the Facilities and Infrastructure Department as they get work done around the sanctuary.",
-      category: "Alveus Regular Stream",
-      link: "https://twitch.tv/alveus",
-      startTime: { hour: 13, minute: 0 },
-    },
-  ],
-  // Friday
-  [
-    {
-      title: "Chandler Power Hour",
-      description:
-        "Join Chandler for an hour of chaos around the sanctuary to start your Friday.",
-      category: "Alveus Regular Stream",
-      link: "https://twitch.tv/alveus",
-      startTime: { hour: 10, minute: 0 },
-    },
-    {
-      title: "Show & Tell",
-      description:
-        "Join us as we look at what the Alveus community has been doing recently.",
-      category: "Alveus Regular Stream",
-      link: "https://twitch.tv/alveus",
-      startTime: { hour: 13, minute: 0 },
-    },
-  ],
-  // Saturday
-  [],
-  // Sunday
-  [],
-] as RegularEvent[][];

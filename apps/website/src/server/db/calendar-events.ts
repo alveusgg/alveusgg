@@ -1,4 +1,4 @@
-import { DateTime } from "luxon";
+import { type DateObjectUnits, DateTime } from "luxon";
 import { z } from "zod";
 
 import ambassadors from "@alveusgg/data/build/ambassadors/core";
@@ -23,7 +23,7 @@ import {
   removeScheduleSegment,
 } from "@/server/apis/twitch";
 
-import { getFormattedTitle, regularEventsWeekly } from "@/data/calendar-events";
+import { getFormattedTitle } from "@/data/calendar-events";
 import { type ChannelWithCalendarEvents, channels } from "@/data/twitch";
 
 import { typeSafeObjectEntries } from "@/utils/helpers";
@@ -90,6 +90,111 @@ export function getCalendarEvents({
   });
 }
 
+const alveusTwitchUrl = `https://twitch.tv/${channels.alveus.username}`;
+const mayaTwitchUrl = `https://twitch.tv/${channels.maya.username}`;
+
+type RegularEvent = Pick<
+  CalendarEvent,
+  "title" | "description" | "category" | "link"
+> & {
+  startTime?: Pick<DateObjectUnits, "hour" | "minute">;
+};
+
+const animalCareChats: RegularEvent = {
+  title: "Animal Care Chats",
+  description:
+    "Join animal care staff as they carry out their daily tasks and answer your questions.",
+  category: "Alveus Regular Stream",
+  link: alveusTwitchUrl,
+  startTime: { hour: 13, minute: 0 },
+};
+
+const mayaStream: RegularEvent = {
+  title: "Maya Stream",
+  description: "Tune in to see what Maya is up to today!",
+  category: "Maya Stream",
+  link: mayaTwitchUrl,
+  startTime: { hour: 10, minute: 30 },
+};
+
+const chandlerPowerHour: RegularEvent = {
+  title: "Chandler Power Hour",
+  description: "Join Chandler for an hour of chaos around the sanctuary.",
+  category: "Alveus Regular Stream",
+  link: alveusTwitchUrl,
+  startTime: { hour: 13, minute: 0 },
+};
+
+const showAndTell: RegularEvent = {
+  title: "Show & Tell",
+  description:
+    "Join us as we look at what the Alveus community has been doing recently.",
+  category: "Alveus Regular Stream",
+  link: alveusTwitchUrl,
+  startTime: { hour: 13, minute: 0 },
+};
+
+const regularEventsWeekly: (
+  RegularEvent | ((date: DateTime) => Promise<RegularEvent>)
+)[][] = [
+  // Monday
+  [mayaStream, animalCareChats],
+  // Tuesday
+  [animalCareChats],
+  // Wednesday
+  [
+    mayaStream,
+    {
+      title: "We Outside w/ Hassan",
+      description:
+        "Join Hassan as he covers educational topics and answers all your questions.",
+      category: "Alveus Regular Stream",
+      link: alveusTwitchUrl,
+      startTime: { hour: 13, minute: 0 },
+    },
+    {
+      title: "Chat Chats w/ Evan",
+      description:
+        "Join Evan as he chats all things bugs with chat and answers all your questions.",
+      category: "Alveus Regular Stream",
+      link: alveusTwitchUrl,
+      startTime: { hour: 21, minute: 0 },
+    },
+  ],
+  // Thursday
+  [
+    {
+      title: "FAID Stream",
+      description:
+        "Join the Facilities and Infrastructure Department as they get work done around the sanctuary.",
+      category: "Alveus Regular Stream",
+      link: alveusTwitchUrl,
+      startTime: { hour: 13, minute: 0 },
+    },
+  ],
+  // Friday
+  [
+    async (date) => {
+      // Alternate from whichever show was last scheduled, which may be weeks back if one was cancelled
+      const previous = await prisma.calendarEvent.findFirst({
+        where: {
+          title: { in: [showAndTell.title, chandlerPowerHour.title] },
+          startAt: { lt: date.startOf("day").toJSDate() },
+        },
+        orderBy: { startAt: "desc" },
+      });
+
+      return previous?.title === showAndTell.title
+        ? chandlerPowerHour
+        : showAndTell;
+    },
+  ],
+  // Saturday
+  [],
+  // Sunday
+  [],
+];
+
 export async function createRegularCalendarEvents(date: Date) {
   // Get all the ambassadors with an exact birth date
   const ambassadorBirthdays = typeSafeObjectEntries(ambassadors)
@@ -115,7 +220,11 @@ export async function createRegularCalendarEvents(date: Date) {
     .set({ day: 1, hour: 12, minute: 0, second: 0, millisecond: 0 });
   for (let day = 1; day <= (nextMonth.daysInMonth || 0); day++) {
     const date = nextMonth.set({ day });
-    const events = regularEventsWeekly[date.weekday - 1]?.slice() || [];
+    const events = await Promise.all(
+      (regularEventsWeekly[date.weekday - 1] ?? []).map((event) =>
+        typeof event === "function" ? event(date) : event,
+      ),
+    );
 
     const birthdays =
       ambassadorBirthdays[
@@ -130,6 +239,7 @@ export async function createRegularCalendarEvents(date: Date) {
       });
     }
 
+    // Create the events for each day as we go, so subsequent days can query them if needed
     for (const event of events) {
       let hasTime = false;
       let eventDate = date;
