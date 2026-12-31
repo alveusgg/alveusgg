@@ -23,7 +23,8 @@ const exportFormEntries = async (req: NextApiRequest, res: NextApiResponse) => {
       entry.formId,
       entry.id,
       entry.createdAt.toISOString(),
-      String(entry.user.name),
+      // The user may no longer exist, as the database does not enforce the relation
+      entry.user?.name ?? "",
       entry.givenName,
       entry.familyName,
       entry.email || "",

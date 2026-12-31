@@ -61,7 +61,8 @@ const exportBingoEntries = async (
       entry.bingoId,
       entry.id,
       entry.createdAt.toISOString(),
-      String(entry.user.name),
+      // The user may no longer exist, as the database does not enforce the relation
+      entry.user?.name ?? "",
       String(entry.permutation + 1),
       hasWon ? "yes" : "no",
       entry.claimedAt ? "yes" : "no",
