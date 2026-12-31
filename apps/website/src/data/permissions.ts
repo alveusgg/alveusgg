@@ -24,6 +24,9 @@ export const permissions = {
   manageTwitchApi: {
     requiredRole: "twitchApi",
   },
+  manageYouTubeChannels: {
+    requiredRole: "youtubeChannels",
+  },
   manageUsersAndRoles: {
     requiresSuperUser: true,
   },
