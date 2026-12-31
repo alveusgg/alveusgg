@@ -33,7 +33,7 @@ import {
 import { getEntityStatus } from "@/utils/entity-helpers";
 import { countFirstTimeGiveAnHourParticipants } from "@/utils/give-an-hour";
 import { notEmpty } from "@/utils/helpers";
-import { extractInfoFromMapFeatures } from "@/utils/locations";
+import { extractInfoFromMapFeatures, getCountry } from "@/utils/locations";
 import { DATETIME_ALVEUS_ZONE } from "@/utils/timezone";
 import { parseVideoUrl, validateNormalizedVideoUrl } from "@/utils/video-urls";
 
@@ -402,6 +402,34 @@ export async function createPost(
     .catch(throwSaveError);
   revalidateCache(res);
   return result;
+}
+
+type EntryLocation = Pick<
+  ShowAndTellEntryModel,
+  "location" | "latitude" | "longitude"
+>;
+
+// Only entries with a pin on the map count towards new locations
+const getEntryCountry = ({ location, latitude, longitude }: EntryLocation) =>
+  location && latitude !== null && longitude !== null
+    ? getCountry(location)
+    : undefined;
+
+async function isNewLocation(entry: EntryLocation & { id: string }) {
+  const country = getEntryCountry(entry);
+  if (!country) return false;
+
+  const others = await prisma.showAndTellEntry.findMany({
+    select: { location: true, latitude: true, longitude: true },
+    where: {
+      id: { not: entry.id },
+      location: { contains: country },
+      // Edited entries keep their badge while waiting for re-approval
+      OR: [whereApproved, { newLocation: true }],
+    },
+  });
+
+  return !others.some((other) => getEntryCountry(other) === country);
 }
 
 export async function getPublicPostById(id: string) {
@@ -776,6 +804,14 @@ export async function updatePost(
   const now = new Date();
   const wasApproved = getEntityStatus(existingEntry) === "approved";
 
+  // Only re-check the badge if the country changed
+  let newLocation = existingEntry.newLocation;
+  if (getEntryCountry(input) !== getEntryCountry(existingEntry)) {
+    // Entries that need approval are checked when they're approved
+    newLocation =
+      keepApproved && wasApproved ? await isNewLocation(input) : false;
+  }
+
   // TODO: Webhook? Notify mods?
   const updateEntry = prisma.showAndTellEntry.update({
     where: {
@@ -814,6 +850,7 @@ export async function updatePost(
       location: input.location,
       longitude: input.longitude,
       latitude: input.latitude,
+      newLocation,
       notePrivate,
       notePublic,
       dominantColor: input.dominantColor,
@@ -837,10 +874,14 @@ export async function approvePost(
   id: string,
   authorUserId?: string,
 ) {
+  const entry = await getAdminPost(id, authorUserId);
+  if (!entry) return;
+
   await prisma.showAndTellEntry.updateMany({
     where: { id, user: authorUserId ? { id: authorUserId } : undefined },
     data: {
       approvedAt: new Date(),
+      newLocation: entry.newLocation || (await isNewLocation(entry)),
     },
   });
   revalidateCache(res);
@@ -855,6 +896,7 @@ export async function removeApprovalFromPost(
     where: { id, user: authorUserId ? { id: authorUserId } : undefined },
     data: {
       approvedAt: null,
+      newLocation: false,
     },
   });
   revalidateCache(res);
