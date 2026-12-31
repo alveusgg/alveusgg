@@ -105,7 +105,7 @@ const PixelsPage: NextPage = () => {
           >
             <p className="min-w-0 shrink overflow-hidden px-1 font-bold text-ellipsis text-white tabular-nums text-stroke">
               {query.text ??
-                "Donate $100 or more to unlock a !pixel and support the Alveus Research & Recovery !institute."}
+                "Only donations of $100+ to ARRI through alveus.org/pixels unlock pixels."}
             </p>
 
             <PixelsDescription className="px-1 font-bold text-white text-stroke" />
