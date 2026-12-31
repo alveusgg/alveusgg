@@ -11,6 +11,9 @@ lockfile:
   includeResolutionSettings: true
 
 overrides:
+  "effect@>=3.0.0 <3.22.1": "^3.22.1"
+  "mysql2@>=3.0.0 <3.25.0": "^3.25.0"
+  "ws@>=8.0.0 <8.23.4": "^8.23.4"
   "next-superjson-plugin>next:peer": "^16.0.0"
   "react-to-text>react:peer": "^19.0.0"
   "react-to-text>react-dom:peer": "^19.0.0"
