@@ -7,6 +7,7 @@ import { adminNotificationsRouter } from "./admin/notifications";
 import { adminRoundsChecksRouter } from "./admin/rounds-checks";
 import { adminShortLinksRouter } from "./admin/short-links";
 import { adminShowAndTellRouter } from "./admin/show-and-tell";
+import { adminStreamSegmentsRouter } from "./admin/stream-segments";
 import { adminTwitchRouter } from "./admin/twitch";
 import { adminUsersRouter } from "./admin/users";
 import { adminWishlistRouter } from "./admin/wishlist";
@@ -20,6 +21,7 @@ import { pushSubscriptionRouter } from "./push/subscription";
 import { queueTasksRouter } from "./queue-tasks";
 import { showAndTellRouter } from "./show-and-tell";
 import { streamRouter } from "./stream";
+import { streamSegmentsRouter } from "./stream-segments";
 import { wishlistRouter } from "./wishlist";
 
 export const appRouter = router({
@@ -31,6 +33,7 @@ export const appRouter = router({
   adminNotifications: adminNotificationsRouter,
   adminShowAndTell: adminShowAndTellRouter,
   adminRoundsChecks: adminRoundsChecksRouter,
+  adminStreamSegments: adminStreamSegmentsRouter,
   adminTwitch: adminTwitchRouter,
   adminUsersRouter: adminUsersRouter,
   donations: donationsRouter,
@@ -45,6 +48,7 @@ export const appRouter = router({
   queueTasks: queueTasksRouter,
   showAndTell: showAndTellRouter,
   stream: streamRouter,
+  streamSegments: streamSegmentsRouter,
 });
 
 // export type definition of API

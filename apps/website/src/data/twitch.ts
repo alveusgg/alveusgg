@@ -18,6 +18,7 @@ export const scopeLabels = {
   "channel:read:subscriptions": "Channel Subscriptions (Read)",
   "channel:read:vips": "Channel VIPs (Read)",
   "channel:manage:schedule": "Channel Schedule (Manage)",
+  "channel:manage:broadcast": "Channel Title and Category (Manage)",
 } as const satisfies Record<string, string>;
 
 export type Scope = keyof typeof scopeLabels;
@@ -46,6 +47,7 @@ export const scopeGroups = {
     "channel:read:subscriptions",
     "channel:read:vips",
     "channel:manage:schedule",
+    "channel:manage:broadcast",
   ],
   chat: ["user:write:chat"],
   bot: ["chat:edit", "chat:read", "user:write:chat", "user:bot"],

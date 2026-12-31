@@ -26,6 +26,10 @@ export const userRoles = {
     label: "Manage Twitch",
     description: "Can manage twitch configuration and credentials",
   },
+  streamSegments: {
+    label: "Stream Segments",
+    description: "Can manage stream segments and their chat commands",
+  },
   shortLinks: {
     label: "Short links",
     description: "Can manage short links",

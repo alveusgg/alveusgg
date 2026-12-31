@@ -59,7 +59,7 @@ flowchart TB
 ```
 
 - **Website** (`apps/website`) is the hub. It serves the pages and the tRPC API, signs people in with Twitch, keeps data in MySQL and uploads in S3-compatible storage, and sends notifications through web push and Discord. A Vercel cron job calls `/api/cron` every 10 minutes to run the [scheduled tasks](apps/website/src/data/scheduled-tasks.ts), such as syncing calendar events and retrying notification pushes.
-- **Chat bot** (`apps/chatbot`) listens to Twitch chat. When a mod sends a notification command, the bot passes it to the website API. It reads its own Twitch token and user roles from the shared database.
+- **Chat bot** (`apps/chatbot`) listens to Twitch chat. When a mod sends a notification command, the bot passes it to the website API. It also handles the commands that start a stream segment (managed under _Stream Segments_ in the admin dashboard), which set the stream title and category and queue a notification. It reads its own Twitch token and user roles from the shared database.
 - **Donations worker** (`apps/donations/worker`) receives donation webhooks (Twitch Charity via EventSub, PayPal IPN, Neon CRM) and syncs with Neon CRM every hour. It queues the donations, saves them via the website's tRPC API, and keeps the pixel mural state that browsers follow live over a WebSocket.
 - **Ambassador and enclosure data** comes from [`@alveusgg/data`](https://github.com/alveusgg/data), which is installed from the GitHub Package Registry. This is why the setup below needs a GitHub token.
 

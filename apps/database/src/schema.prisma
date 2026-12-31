@@ -462,9 +462,14 @@ model TwitchChannel {
   broadcasterAccountId String?
   moderatorAccountId   String?
 
+  // Added around the segment's title when a stream segment starts
+  segmentTitlePrefix String?
+  segmentTitleSuffix String?
+
   broadcasterAccount Account?                 @relation(name: "BroadcasterAccount", fields: [broadcasterAccountId], references: [id])
   moderatorAccount   Account?                 @relation(name: "ModeratorAccount", fields: [moderatorAccountId], references: [id])
   chatAlerts         TwitchChannelChatAlert[]
+  segments           StreamSegmentChannel[]
 
   @@index([broadcasterAccountId], name: "TwitchChannel_broadcaster")
   @@index([moderatorAccountId], name: "TwitchChannel_moderator")
@@ -484,6 +489,47 @@ model TwitchChannelChatAlert {
   channel TwitchChannel @relation(fields: [channelId], references: [channelId], onDelete: Cascade)
 
   @@id([channelId, alert])
+}
+
+// A recurring part of the stream, like Animal Care Chats, that mods start with a
+// chat command. The chatbot sets the stream title and category, and queues a
+// notification
+model StreamSegment {
+  id               String  @id @default(cuid())
+  title            String
+  description      String
+  imageUrl         String?
+  categoryId       String
+  categoryName     String
+  sendNotification Boolean @default(true)
+
+  commands StreamSegmentCommand[]
+  channels StreamSegmentChannel[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// The name is the ID, so that a command can only ever start one segment
+model StreamSegmentCommand {
+  name      String  @id
+  isAlias   Boolean @default(false)
+  segmentId String
+
+  segment StreamSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+
+  @@index([segmentId])
+}
+
+model StreamSegmentChannel {
+  segmentId String
+  channelId String
+
+  segment StreamSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  channel TwitchChannel @relation(fields: [channelId], references: [channelId], onDelete: Cascade)
+
+  @@id([segmentId, channelId])
+  @@index([channelId])
 }
 
 model RoundsCheck {

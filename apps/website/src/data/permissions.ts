@@ -30,6 +30,9 @@ export const permissions = {
   manageNotifications: {
     requiredRole: "notifications",
   },
+  manageStreamSegments: {
+    requiredRole: "streamSegments",
+  },
   manageShortLinks: {
     requiredRole: "shortLinks",
   },

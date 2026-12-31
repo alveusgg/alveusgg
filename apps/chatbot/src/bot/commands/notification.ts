@@ -60,8 +60,11 @@ const options = createOptions({
   },
 });
 
+const getChannelUrl = (broadcasterName: string) =>
+  `https://twitch.tv/${broadcasterName}`;
+
 function parseOptionalLinkUrl(broadcasterName: string, params: string[]) {
-  let linkUrl = `https://twitch.tv/${broadcasterName}`;
+  let linkUrl = getChannelUrl(broadcasterName);
   let restParams = params;
   const maybeUrl = safeParsePartialURL(params[0]);
   if (maybeUrl && !partialUrlFilterList.includes(maybeUrl)) {
@@ -158,28 +161,80 @@ function sendPendingNotification(
     });
 }
 
-export async function createNotificationCommands() {
-  const pendingNotifications = new Map<string, PendingNotification>();
+const pendingNotifications = new Map<string, PendingNotification>();
 
-  function clearPendingNotification(
-    broadcasterId: string,
-    notifyPreviousCommand = false,
-  ) {
-    const pendingNotification = pendingNotifications.get(broadcasterId);
-    if (!pendingNotification) return false;
+export const getPendingNotification = (broadcasterId: string) =>
+  pendingNotifications.get(broadcasterId);
 
-    if (pendingNotification.timeout) {
-      clearTimeout(pendingNotification.timeout);
-    }
-    pendingNotifications.delete(broadcasterId);
+function clearPendingNotification(
+  broadcasterId: string,
+  notifyPreviousCommand = false,
+) {
+  const pendingNotification = pendingNotifications.get(broadcasterId);
+  if (!pendingNotification) return false;
 
-    if (notifyPreviousCommand) {
-      pendingNotification.reply("poggSpin cancelled notification");
-    }
+  if (pendingNotification.timeout) {
+    clearTimeout(pendingNotification.timeout);
+  }
+  pendingNotifications.delete(broadcasterId);
 
-    return true;
+  if (notifyPreviousCommand) {
+    pendingNotification.reply("poggSpin cancelled notification");
   }
 
+  return true;
+}
+
+function schedulePendingNotification(
+  broadcasterId: string,
+  broadcasterName: string,
+  pendingNotification: PendingNotification,
+) {
+  const { reply } = pendingNotification;
+
+  pendingNotification.timeout = setTimeout(() => {
+    if (pendingNotifications.get(broadcasterId) !== pendingNotification) {
+      return;
+    }
+
+    pendingNotifications.delete(broadcasterId);
+    sendPendingNotification(pendingNotification, broadcasterName, reply);
+  }, 60_000);
+
+  reply(
+    `PauseChamp queued notification: ${renderPendingNotification(
+      pendingNotification,
+    )} | will send in 1 minute; use !notify cancel to cancel`,
+  );
+}
+
+/** Queues a stream notification, replacing the channel's pending one. */
+export function queueNotification(
+  broadcasterId: string,
+  broadcasterName: string,
+  notification: Pick<
+    PendingNotification,
+    "title" | "text" | "imageUrl" | "vodUrl" | "reply"
+  >,
+) {
+  const pendingNotification: PendingNotification = {
+    ...notification,
+    tag: "stream",
+    linkUrl: getChannelUrl(broadcasterName),
+    isPush: true,
+    isDiscord: true,
+  };
+
+  clearPendingNotification(broadcasterId, true);
+  pendingNotifications.set(broadcasterId, pendingNotification);
+  schedulePendingNotification(
+    broadcasterId,
+    broadcasterName,
+    pendingNotification,
+  );
+}
+
+export async function createNotificationCommands() {
   const notificationCommand: CommandHandler = async (
     params,
     { broadcasterId, broadcasterName, userId, reply },
@@ -303,19 +358,10 @@ export async function createNotificationCommands() {
       return;
     }
 
-    pendingNotification.timeout = setTimeout(() => {
-      if (pendingNotifications.get(broadcasterId) !== pendingNotification) {
-        return;
-      }
-
-      pendingNotifications.delete(broadcasterId);
-      sendPendingNotification(pendingNotification, broadcasterName, reply);
-    }, 60_000);
-
-    reply(
-      `PauseChamp queued notification: ${renderPendingNotification(
-        pendingNotification,
-      )} | will send in 1 minute; use !notify cancel to cancel`,
+    schedulePendingNotification(
+      broadcasterId,
+      broadcasterName,
+      pendingNotification,
     );
   };
 
