@@ -572,7 +572,9 @@ model WishlistItem {
   allowPartialDonations Boolean @default(false)
 
   // Admin only, never selected for the public wishlist
-  orderedAt DateTime?
+  orderedAt   DateTime?
+  orderNumber String?
+  arrivedAt   DateTime?
 
   priority   WishlistPriority  @default(MEDIUM)
   status     WishlistStatus    @default(NEEDED)
