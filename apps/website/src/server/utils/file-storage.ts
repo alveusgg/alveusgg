@@ -1,4 +1,5 @@
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   type ObjectCannedACL,
@@ -168,6 +169,40 @@ export async function createFileStorageUpload({
     viewUrl: getViewUrlForFileStorageObjectKey(key),
     fileStorageObject,
   };
+}
+
+// Copies a stored file to a new object. Like an upload, the copy expires unless
+// it is checked and marked as uploaded.
+export async function copyFileStorageObject(
+  source: FileStorageObject,
+  expires = 3600,
+) {
+  const key = `${source.prefix}${createId()}-${encodeURIComponent(source.name)}`;
+
+  // Created first, so the scheduled cleanup also covers a copy that fails
+  const copy = await prisma.fileStorageObject.create({
+    data: {
+      type: source.type,
+      name: source.name,
+      key,
+      acl: source.acl,
+      prefix: source.prefix,
+      expiresAt: DateTime.now().plus({ seconds: expires }).toJSDate(),
+    },
+  });
+
+  await getS3Client().send(
+    new CopyObjectCommand({
+      Bucket: env.FILE_STORAGE_BUCKET,
+      CopySource: encodeURIComponent(
+        `${env.FILE_STORAGE_BUCKET}/${source.key}`,
+      ),
+      Key: key,
+      ACL: source.acl as ObjectCannedACL,
+    }),
+  );
+
+  return copy;
 }
 
 type FileStorageObjectWithImageMetadata = FileStorageObject & {

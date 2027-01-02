@@ -50,6 +50,7 @@ type AdminWishlistItem =
 
 type WishlistItemFormProps = {
   action: "create" | "edit";
+  // The item to edit, or to fill in a new item from when duplicating
   item?: AdminWishlistItem;
   categories: WishlistCategory[];
   onCreate?: () => void;
@@ -359,7 +360,7 @@ export function WishlistItemForm({
               <PriceField
                 name="price"
                 defaultValue={item?.price ?? ""}
-                isRequired={!item || !!item.price?.trim()}
+                isRequired={action === "create" || !!item?.price?.trim()}
               />
             </FieldGroup>
             <FieldGroup>
@@ -375,7 +376,9 @@ export function WishlistItemForm({
                 name="quantityFulfilled"
                 type="number"
                 inputMode="numeric"
-                defaultValue={String(item?.quantityFulfilled ?? 0)}
+                defaultValue={String(
+                  (action === "edit" && item?.quantityFulfilled) || 0,
+                )}
               />
             </FieldGroup>
             {allowPartialDonations && (
@@ -466,7 +469,7 @@ export function WishlistItemForm({
           <SelectBoxField
             label="Status"
             name="status"
-            defaultValue={item?.status ?? "NEEDED"}
+            defaultValue={(action === "edit" && item?.status) || "NEEDED"}
           >
             {STATUS_OPTIONS.map((s) => (
               <option key={s} value={s}>
@@ -509,7 +512,7 @@ export function WishlistItemForm({
           {isSaving ? "Saving…" : action === "create" ? "Create" : "Update"}
         </Button>
 
-        {item && (
+        {action === "edit" && item && (
           <Button
             type="button"
             className={dangerButtonClasses}

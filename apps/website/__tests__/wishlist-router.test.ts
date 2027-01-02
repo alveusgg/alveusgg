@@ -12,6 +12,11 @@ import { type PublicWishlist, getPublicWishlist } from "@/server/db/wishlist";
 import type { Context } from "@/server/trpc/context";
 import { adminWishlistRouter } from "@/server/trpc/router/admin/wishlist";
 import { wishlistRouter } from "@/server/trpc/router/wishlist";
+import type * as FileStorage from "@/server/utils/file-storage";
+import {
+  checkAndFixUploadedImageFileStorageObject,
+  copyFileStorageObject,
+} from "@/server/utils/file-storage";
 import { captureException } from "@/server/utils/sentry";
 
 import { createPayPalOrder } from "@/utils/paypal";
@@ -37,7 +42,9 @@ const { mockPrisma } = vi.hoisted(() => ({
       findMany: vi.fn(),
     },
     fileStorageObject: {
+      findFirst: vi.fn(),
       findMany: vi.fn(),
+      findUnique: vi.fn(),
     },
   },
 }));
@@ -53,6 +60,11 @@ vi.mock("@/server/utils/auth", () => ({
   checkPermissions: (_permission: unknown, user: { id: string }) =>
     user.id !== "viewer",
   checkIsSuperUserSession: () => false,
+}));
+vi.mock("@/server/utils/file-storage", async (importOriginal) => ({
+  ...(await importOriginal<typeof FileStorage>()),
+  checkAndFixUploadedImageFileStorageObject: vi.fn(),
+  copyFileStorageObject: vi.fn(),
 }));
 vi.mock("@/server/utils/sentry", () => ({ captureException: vi.fn() }));
 vi.mock("@/utils/paypal", () => ({
@@ -1004,6 +1016,60 @@ describe("funded item messages", () => {
     ).rejects.toThrow(expect.objectContaining({ code: "UNAUTHORIZED" }));
     expect(mockPrisma.wishlistItem.findMany).not.toHaveBeenCalled();
     expect(mockPrisma.wishlistDonationOrder.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("item images", () => {
+  const input = {
+    itemType: "PRODUCT" as const,
+    title: "Heat lamp",
+    price: "40.00",
+    fileStorageObjectId: "cmfile0000000000000000001",
+  };
+  const copyId = "cmfile0000000000000000002";
+
+  beforeEach(() => {
+    mockPrisma.fileStorageObject.findUnique.mockResolvedValue({
+      prefix: "wishlist/",
+    });
+    vi.mocked(checkAndFixUploadedImageFileStorageObject).mockResolvedValue({
+      success: true,
+    } as Awaited<ReturnType<typeof checkAndFixUploadedImageFileStorageObject>>);
+  });
+
+  test("links a new upload to a new item", async () => {
+    mockPrisma.fileStorageObject.findFirst.mockResolvedValue(null);
+
+    await adminCaller.createItem(input);
+
+    expect(copyFileStorageObject).not.toHaveBeenCalled();
+    expect(mockPrisma.wishlistItem.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          fileStorageObjectId: input.fileStorageObjectId,
+        }),
+      }),
+    );
+  });
+
+  test("copies an image that another item uses", async () => {
+    const linked = { id: input.fileStorageObjectId };
+    mockPrisma.fileStorageObject.findFirst.mockResolvedValue(linked);
+    vi.mocked(copyFileStorageObject).mockResolvedValue({
+      id: copyId,
+    } as Awaited<ReturnType<typeof copyFileStorageObject>>);
+
+    await adminCaller.createItem(input);
+
+    expect(copyFileStorageObject).toHaveBeenCalledExactlyOnceWith(linked);
+    expect(checkAndFixUploadedImageFileStorageObject).toHaveBeenCalledWith(
+      copyId,
+    );
+    expect(mockPrisma.wishlistItem.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ fileStorageObjectId: copyId }),
+      }),
+    );
   });
 });
 
