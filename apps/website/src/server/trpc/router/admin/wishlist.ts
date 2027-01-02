@@ -11,6 +11,7 @@ import { env } from "@/env";
 
 import { getWishlistCampaignCategories } from "@/server/apis/neon-crm";
 import {
+  copyWishlistImageIfLinked,
   deleteWishlistImage,
   revalidateWishlistPage,
   saveWithWishlistImageUpload,
@@ -244,11 +245,15 @@ export const adminWishlistRouter = router({
         });
         assertFullPriceBounds(input);
       }
-      return saveWithWishlistImageUpload(input.fileStorageObjectId, () =>
+      // A duplicated item sends the image of the item it was copied from
+      const fileStorageObjectId = input.fileStorageObjectId
+        ? await copyWishlistImageIfLinked(input.fileStorageObjectId)
+        : null;
+      return saveWithWishlistImageUpload(fileStorageObjectId, () =>
         prisma.wishlistItem.create({
           data: {
             ...input,
-            fileStorageObjectId: input.fileStorageObjectId ?? null,
+            fileStorageObjectId,
             notes: input.notes ?? null,
             categoryId: input.categoryId ?? null,
             ...(input.itemType === "PRODUCT"

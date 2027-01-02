@@ -13,61 +13,68 @@ import { WishlistItemForm } from "@/components/wishlist/WishlistItemForm";
 
 import IconPlus from "@/icons/IconPlus";
 
+type FormState = {
+  action: "create" | "edit";
+  // The item to edit, or to fill in a new item from when duplicating
+  itemId: string | null;
+};
+
 export function WishlistItemsAdmin() {
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<FormState | null>(null);
 
   const itemsQuery = trpc.adminWishlist.adminGetAllItems.useQuery({});
   const categoriesQuery = trpc.adminWishlist.adminGetAllCategories.useQuery();
 
   const handleEdit = useCallback((id: string) => {
-    setEditingId(id);
-    setShowForm(true);
+    setForm({ action: "edit", itemId: id });
+  }, []);
+
+  const handleDuplicate = useCallback((id: string) => {
+    setForm({ action: "create", itemId: id });
   }, []);
 
   const handleCreateSuccess = useCallback(() => {
-    setShowForm(false);
-    setEditingId(null);
+    setForm(null);
     void itemsQuery.refetch();
   }, [itemsQuery]);
 
-  const editingItem = editingId
-    ? itemsQuery.data?.find((i) => i.id === editingId)
+  const formItem = form?.itemId
+    ? itemsQuery.data?.find((i) => i.id === form.itemId)
     : undefined;
 
   // Archived categories are hidden from the dropdown, but an item already
   // in one keeps it as an option so saving doesn't drop the link.
   const categories = (categoriesQuery.data ?? []).filter(
-    (category) =>
-      !category.archivedAt || category.id === editingItem?.categoryId,
+    (category) => !category.archivedAt || category.id === formItem?.categoryId,
   );
 
   return (
     <>
       <Headline>Wishlist items</Headline>
 
-      {showForm ? (
+      {form ? (
         <Panel>
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-lg font-semibold">
-              {editingItem ? "Edit item" : "Add item"}
+              {form.action === "edit"
+                ? "Edit item"
+                : formItem
+                  ? `Duplicate ${formItem.title}`
+                  : "Add item"}
             </h3>
             <Button
               size="small"
               width="auto"
               className={secondaryButtonClasses}
-              onClick={() => {
-                setShowForm(false);
-                setEditingId(null);
-              }}
+              onClick={() => setForm(null)}
             >
               Cancel
             </Button>
           </div>
           <WishlistItemForm
-            key={editingItem?.id ?? "create"}
-            action={editingItem ? "edit" : "create"}
-            item={editingItem}
+            key={`${form.action}-${formItem?.id}`}
+            action={form.action}
+            item={formItem}
             categories={categories}
             onCreate={handleCreateSuccess}
           />
@@ -83,6 +90,7 @@ export function WishlistItemsAdmin() {
             items={itemsQuery.data ?? []}
             isLoading={itemsQuery.isPending}
             onEdit={handleEdit}
+            onDuplicate={handleDuplicate}
             onRefresh={() => void itemsQuery.refetch()}
           />
 
@@ -90,10 +98,7 @@ export function WishlistItemsAdmin() {
             <Button
               size="small"
               width="auto"
-              onClick={() => {
-                setEditingId(null);
-                setShowForm(true);
-              }}
+              onClick={() => setForm({ action: "create", itemId: null })}
             >
               <IconPlus className="size-4" />
               Add item

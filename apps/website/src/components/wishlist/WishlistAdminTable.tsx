@@ -20,6 +20,7 @@ import {
 } from "@/components/shared/form/Button";
 
 import IconArchive from "@/icons/IconArchive";
+import IconDocumentDuplicate from "@/icons/IconDocumentDuplicate";
 import IconDollar from "@/icons/IconDollar";
 import IconPencil from "@/icons/IconPencil";
 import IconTrash from "@/icons/IconTrash";
@@ -30,6 +31,7 @@ interface Props {
   items: ItemWithCategory[];
   isLoading: boolean;
   onEdit: (id: string) => void;
+  onDuplicate: (id: string) => void;
   onRefresh: () => void;
 }
 
@@ -40,6 +42,7 @@ export default function WishlistAdminTable({
   items,
   isLoading,
   onEdit,
+  onDuplicate,
   onRefresh,
 }: Props) {
   const deleteItem = trpc.adminWishlist.deleteItem.useMutation({
@@ -132,6 +135,14 @@ export default function WishlistAdminTable({
                   >
                     <IconPencil className="size-4" />
                     Edit
+                  </Button>
+                  <Button
+                    size="small"
+                    width="auto"
+                    onClick={() => onDuplicate(item.id)}
+                  >
+                    <IconDocumentDuplicate className="size-4" />
+                    Duplicate
                   </Button>
                   <LinkButton
                     size="small"

@@ -50,6 +50,7 @@ const renderTable = (item: Partial<typeof baseItem>) =>
       >[0]["items"],
       isLoading: false,
       onEdit: () => {},
+      onDuplicate: () => {},
       onRefresh: () => {},
     }),
   );

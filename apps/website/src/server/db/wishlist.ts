@@ -9,6 +9,7 @@ import { logWishlistDonationToNeon } from "@/server/apis/neon-crm";
 import { sendAlertChatMessage } from "@/server/db/twitch-channels";
 import {
   checkAndFixUploadedImageFileStorageObject,
+  copyFileStorageObject,
   deleteFileStorageObject,
   getViewUrlForFileStorageObjectKey,
 } from "@/server/utils/file-storage";
@@ -155,6 +156,25 @@ async function checkWishlistImageUpload(fileStorageObjectId: string) {
       message: `Error checking image upload: ${error}`,
     });
   }
+}
+
+/**
+ * An image belongs to one item, so an image another item already uses is
+ * copied. Returns the ID of the image to link. Like a new upload, the copy
+ * expires unless it is saved with an item.
+ */
+export async function copyWishlistImageIfLinked(fileStorageObjectId: string) {
+  const linked = await prisma.fileStorageObject.findFirst({
+    where: {
+      id: fileStorageObjectId,
+      prefix: wishlistImageUploadPrefix,
+      wishlistItem: { isNot: null },
+    },
+  });
+  if (!linked) return fileStorageObjectId;
+
+  const copy = await copyFileStorageObject(linked);
+  return copy.id;
 }
 
 // Checks a new upload, then saves the item that links it. The check clears the
