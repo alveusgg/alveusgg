@@ -1,16 +1,16 @@
-import Link, { type LinkProps } from "next/link";
-import { useRouter } from "next/router";
 import {
-  type AnchorHTMLAttributes,
-  type ReactNode,
-  type RefAttributes,
-} from "react";
+  Disclosure,
+  DisclosureButton,
+  DisclosurePanel,
+} from "@headlessui/react";
+import Link from "next/link";
+import { useRouter } from "next/router";
 
 import { classes } from "@/utils/classes";
 
-import { useActivePath } from "@/hooks/active";
-
 import { type DefaultPageLayoutProps } from "@/components/DefaultPageLayout";
+
+import IconChevronDown from "@/icons/IconChevronDown";
 
 export type AdminSubMenuItem = {
   label: string;
@@ -28,32 +28,74 @@ export type AdminPageLayoutProps = DefaultPageLayoutProps & {
   menuItems: Array<AdminMenuItem>;
 };
 
-type NavLinkProps = Omit<
-  AnchorHTMLAttributes<HTMLAnchorElement>,
-  keyof LinkProps
-> &
-  LinkProps & {
-    children?: ReactNode;
-  } & RefAttributes<HTMLAnchorElement>;
-const NavLink = (props: NavLinkProps) => {
-  const isActive = useActivePath(props.href);
-
-  return (
-    <Link
-      {...props}
-      className={classes(
-        "rounded-2xl px-4 py-2 hover:bg-black/30 focus:bg-black/30",
-        props.className,
-        isActive && "bg-black/20",
-      )}
-    />
-  );
-};
-
 const isAdminSubMenuItemActive = (
   pathname: string,
-  { href, exact }: AdminSubMenuItem,
+  { href, exact }: Pick<AdminSubMenuItem, "href" | "exact">,
 ) => pathname === href || (!exact && pathname.startsWith(`${href}/`));
+
+const AdminNav = ({
+  items,
+  pathname,
+}: {
+  items: Array<AdminMenuItem>;
+  pathname: string;
+}) => {
+  const activeItem = items.find(({ href }) =>
+    isAdminSubMenuItemActive(pathname, { href }),
+  );
+
+  return (
+    <Disclosure
+      as="nav"
+      aria-label="Admin navigation"
+      id="main-nav"
+      tabIndex={-1}
+      className="shrink-0 border-b border-black p-3 lg:w-[200px] lg:border-r lg:border-b-0"
+    >
+      {({ open }) => (
+        <>
+          <DisclosureButton className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-2 hover:bg-black/30 focus:bg-black/30 lg:hidden">
+            <span>
+              <span className="sr-only">Admin navigation: </span>
+              {activeItem?.label ?? "Admin pages"}
+            </span>
+            <IconChevronDown
+              aria-hidden="true"
+              className={classes("size-5", open && "rotate-180")}
+            />
+          </DisclosureButton>
+          <DisclosurePanel static className={classes(!open && "max-lg:hidden")}>
+            <ul className="mt-2 flex flex-col gap-1 lg:mt-0">
+              {items.map(({ href, label }) => {
+                const isActive = activeItem?.href === href;
+                return (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      aria-current={
+                        pathname === href
+                          ? "page"
+                          : isActive
+                            ? "location"
+                            : undefined
+                      }
+                      className={classes(
+                        "block rounded-2xl px-4 py-2 hover:bg-black/30 focus:bg-black/30",
+                        isActive && "bg-black/20",
+                      )}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </DisclosurePanel>
+        </>
+      )}
+    </Disclosure>
+  );
+};
 
 const AdminSubNav = ({
   label,
@@ -102,42 +144,27 @@ export const AdminPageLayout = ({
   );
 
   return (
-    <>
-      {/* Nav background */}
-      <div className="-mt-40 hidden h-40 bg-gray-900 lg:block" />
+    <div
+      {...props}
+      className="flex grow flex-col border-b border-black bg-gray-800 text-gray-200"
+    >
+      <h1 className="border-b border-black bg-gray-900 p-4 text-xl font-semibold">
+        Admin / {title}
+      </h1>
+      <div className="flex flex-1 flex-col lg:flex-row">
+        <AdminNav items={menuItems} pathname={pathname} />
 
-      <div
-        {...props}
-        className="flex grow flex-col border-b border-black bg-gray-800 text-gray-200"
-      >
-        <h1 className="border-b border-black bg-gray-900 p-4 text-xl font-semibold">
-          Admin / {title}
-        </h1>
-        <div className="flex flex-1 flex-row">
-          <nav className="w-[200px] border-r border-black p-3">
-            <ul className="flex flex-col justify-stretch gap-1">
-              {menuItems.map(({ href, label }) => (
-                <NavLink key={href} href={href}>
-                  {label}
-                </NavLink>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="flex-1 p-4">
-            <div>
-              {subNavParent?.children && (
-                <AdminSubNav
-                  label={subNavParent.label}
-                  items={subNavParent.children}
-                  pathname={pathname}
-                />
-              )}
-              {children}
-            </div>
-          </div>
+        <div className="min-w-0 flex-1 overflow-x-auto p-4">
+          {subNavParent?.children && (
+            <AdminSubNav
+              label={subNavParent.label}
+              items={subNavParent.children}
+              pathname={pathname}
+            />
+          )}
+          {children}
         </div>
       </div>
-    </>
+    </div>
   );
 };
