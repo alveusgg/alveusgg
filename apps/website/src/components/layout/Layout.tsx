@@ -9,6 +9,7 @@ import Meta from "@/components/content/Meta";
 
 import IconArrowRight from "@/icons/IconArrowRight";
 
+import AdminHeader from "./AdminHeader";
 import Footer from "./Footer";
 import { Navbar } from "./navbar/Navbar";
 
@@ -18,6 +19,10 @@ type LayoutProps = {
 
 const Layout = ({ children }: LayoutProps) => {
   const { pathname } = useRouter();
+  // The submission preview intentionally uses the public website layout.
+  const isAdmin =
+    pathname.startsWith("/admin/") &&
+    pathname !== "/admin/show-and-tell/review/[entryId]/preview";
   const topHat = useMemo(
     () =>
       globalPromotion && !globalPromotion.excluded.includes(pathname)
@@ -61,7 +66,7 @@ const Layout = ({ children }: LayoutProps) => {
           Jump to main navigation
         </a>
 
-        {topHat && (
+        {!isAdmin && topHat && (
           <Link
             href={topHat.link}
             external={topHat.external}
@@ -76,11 +81,11 @@ const Layout = ({ children }: LayoutProps) => {
           </Link>
         )}
 
-        <Navbar />
+        {isAdmin ? <AdminHeader /> : <Navbar />}
         <main tabIndex={-1} id="main" className="flex grow flex-col">
           {children}
         </main>
-        <Footer />
+        {!isAdmin && <Footer />}
       </div>
     </>
   );
