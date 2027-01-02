@@ -1,3 +1,5 @@
+import { type FormEvent, useState } from "react";
+
 import { classes } from "@/utils/classes";
 import { trpc } from "@/utils/trpc";
 import { formatPrice, parsePriceCents } from "@/utils/wishlist";
@@ -13,6 +15,7 @@ import {
   secondaryButtonClasses,
 } from "@/components/shared/form/Button";
 import { CheckboxField } from "@/components/shared/form/CheckboxField";
+import { TextField } from "@/components/shared/form/TextField";
 
 import IconAmazon from "@/icons/IconAmazon";
 import IconCheck from "@/icons/IconCheck";
@@ -21,6 +24,58 @@ const displayPrice = (price: string | null) => {
   const cents = parsePriceCents(price);
   return cents != null ? formatPrice(cents) : (price ?? "Not set");
 };
+
+const formatDate = (date: Date) =>
+  new Date(date).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+function OrderNumberForm({
+  item,
+  disabled,
+  onSave,
+}: {
+  item: { title: string; orderNumber: string | null };
+  disabled: boolean;
+  onSave: (orderNumber: string) => void;
+}) {
+  const saved = item.orderNumber ?? "";
+  const [value, setValue] = useState(saved);
+  const hasChanged = value.trim() !== saved;
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (hasChanged && !disabled) onSave(value);
+  };
+
+  return (
+    <form className="flex items-center gap-2" onSubmit={handleSubmit}>
+      <TextField
+        label={`Order number for ${item.title}`}
+        labelClassName="sr-only"
+        className="w-52"
+        placeholder="Order number"
+        maxLength={100}
+        autoComplete="off"
+        value={value}
+        onChange={setValue}
+      />
+      {hasChanged && (
+        <Button
+          type="submit"
+          size="small"
+          width="auto"
+          className={secondaryButtonClasses}
+          disabled={disabled}
+        >
+          Save
+        </Button>
+      )}
+    </form>
+  );
+}
 
 export function WishlistFulfillmentAdmin() {
   const fundedQuery = trpc.adminWishlist.adminGetFullyFundedProducts.useQuery();
@@ -32,6 +87,12 @@ export function WishlistFulfillmentAdmin() {
   const setOrdered = trpc.adminWishlist.setOrdered.useMutation({
     onSettled: () => void fundedQuery.refetch(),
   });
+  const setOrderNumber = trpc.adminWishlist.setOrderNumber.useMutation({
+    onSettled: () => void fundedQuery.refetch(),
+  });
+  const setArrived = trpc.adminWishlist.setArrived.useMutation({
+    onSettled: () => void fundedQuery.refetch(),
+  });
   const markRead = trpc.adminWishlist.markMessageRead.useMutation({
     onSettled: () => void messagesQuery.refetch(),
   });
@@ -40,7 +101,11 @@ export function WishlistFulfillmentAdmin() {
   });
 
   const funded = fundedQuery.data?.items ?? [];
-  const fundedError = markOpened.error ?? setOrdered.error;
+  const fundedError =
+    markOpened.error ??
+    setOrdered.error ??
+    setOrderNumber.error ??
+    setArrived.error;
   const messageItems = messagesQuery.data ?? [];
   const readError = markRead.error ?? markAllRead.error;
 
@@ -83,6 +148,8 @@ export function WishlistFulfillmentAdmin() {
             <thead>
               <tr className="border-b border-gray-700">
                 <th className="text-left">Ordered</th>
+                <th className="text-left">Order number</th>
+                <th className="text-left">Arrived</th>
                 <th className="text-left">Item</th>
                 <th className="text-left">Category</th>
                 <th className="text-left">Price</th>
@@ -103,13 +170,39 @@ export function WishlistFulfillmentAdmin() {
                     >
                       {item.orderedAt && (
                         <span className="text-sm text-gray-400">
-                          {new Date(item.orderedAt).toLocaleDateString(
-                            "en-US",
-                            { month: "short", day: "numeric", year: "numeric" },
-                          )}
+                          {formatDate(item.orderedAt)}
                         </span>
                       )}
                     </CheckboxField>
+                  </td>
+                  <td className="p-1">
+                    {item.orderedAt && (
+                      <OrderNumberForm
+                        item={item}
+                        disabled={setOrderNumber.isPending}
+                        onSave={(orderNumber) =>
+                          setOrderNumber.mutate({ id: item.id, orderNumber })
+                        }
+                      />
+                    )}
+                  </td>
+                  <td className="p-1">
+                    {item.orderedAt && (
+                      <CheckboxField
+                        isSelected={item.arrivedAt !== null}
+                        isDisabled={setArrived.isPending}
+                        onChange={(arrived) =>
+                          setArrived.mutate({ id: item.id, arrived })
+                        }
+                        aria-label={`Arrived ${item.title}`}
+                      >
+                        {item.arrivedAt && (
+                          <span className="text-sm text-gray-400">
+                            {formatDate(item.arrivedAt)}
+                          </span>
+                        )}
+                      </CheckboxField>
+                    )}
                   </td>
                   <td className="p-1">
                     <div className="text-lg">{item.title}</div>
@@ -208,14 +301,7 @@ export function WishlistFulfillmentAdmin() {
                           {d.capturedAt && (
                             <span className="text-sm text-gray-400">
                               {" on "}
-                              {new Date(d.capturedAt).toLocaleDateString(
-                                "en-US",
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                  year: "numeric",
-                                },
-                              )}
+                              {formatDate(d.capturedAt)}
                             </span>
                           )}
                         </p>

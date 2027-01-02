@@ -1024,7 +1024,7 @@ describe("ordered products", () => {
     expect(off.orderedAt).toBeNull();
     expect(mockPrisma.wishlistItem.updateMany).toHaveBeenLastCalledWith({
       where: { id: "item-1", itemType: "PRODUCT" },
-      data: { orderedAt: null, updatedAt },
+      data: { orderedAt: null, arrivedAt: null, updatedAt },
     });
   });
 
@@ -1047,6 +1047,62 @@ describe("ordered products", () => {
     expect(mockPrisma.wishlistItem.updateMany).not.toHaveBeenCalled();
   });
 
+  test("saves, trims and clears an order number", async () => {
+    const updatedAt = new Date("2026-01-02T03:04:05Z");
+    mockPrisma.wishlistItem.findUnique.mockResolvedValue({ updatedAt });
+    mockPrisma.wishlistItem.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      adminCaller.setOrderNumber({ id: "item-1", orderNumber: " 112-345 " }),
+    ).resolves.toEqual({ orderNumber: "112-345" });
+    expect(mockPrisma.wishlistItem.updateMany).toHaveBeenLastCalledWith({
+      where: {
+        id: "item-1",
+        orderedAt: { not: null },
+        itemType: "PRODUCT",
+      },
+      data: { orderNumber: "112-345", updatedAt },
+    });
+
+    await expect(
+      adminCaller.setOrderNumber({ id: "item-1", orderNumber: "  " }),
+    ).resolves.toEqual({ orderNumber: null });
+  });
+
+  test("marks an ordered product arrived and clears it again", async () => {
+    const updatedAt = new Date("2026-01-02T03:04:05Z");
+    mockPrisma.wishlistItem.findUnique.mockResolvedValue({ updatedAt });
+    mockPrisma.wishlistItem.updateMany.mockResolvedValue({ count: 1 });
+
+    const on = await adminCaller.setArrived({ id: "item-1", arrived: true });
+    expect(on.arrivedAt).toBeInstanceOf(Date);
+    expect(mockPrisma.wishlistItem.updateMany).toHaveBeenLastCalledWith({
+      where: {
+        id: "item-1",
+        orderedAt: { not: null },
+        itemType: "PRODUCT",
+      },
+      data: { arrivedAt: expect.any(Date), updatedAt },
+    });
+
+    const off = await adminCaller.setArrived({ id: "item-1", arrived: false });
+    expect(off.arrivedAt).toBeNull();
+  });
+
+  test("refuses an order number or arrival before an item is ordered", async () => {
+    mockPrisma.wishlistItem.findUnique.mockResolvedValue({
+      updatedAt: new Date(),
+    });
+    mockPrisma.wishlistItem.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      adminCaller.setOrderNumber({ id: "item-1", orderNumber: "112-345" }),
+    ).rejects.toThrow("Only ordered products can have an order number");
+    await expect(
+      adminCaller.setArrived({ id: "item-1", arrived: true }),
+    ).rejects.toThrow("Only ordered products can be marked as arrived");
+  });
+
   test("lists funded products by last update without moving ordered ones", async () => {
     mockPrisma.wishlistItem.findMany.mockResolvedValue([]);
 
@@ -1064,13 +1120,21 @@ describe("ordered products", () => {
     await expect(
       viewerCaller.setOrdered({ id: "item-1", ordered: true }),
     ).rejects.toThrow(expect.objectContaining({ code: "UNAUTHORIZED" }));
+    await expect(
+      viewerCaller.setOrderNumber({ id: "item-1", orderNumber: "112-345" }),
+    ).rejects.toThrow(expect.objectContaining({ code: "UNAUTHORIZED" }));
+    await expect(
+      viewerCaller.setArrived({ id: "item-1", arrived: true }),
+    ).rejects.toThrow(expect.objectContaining({ code: "UNAUTHORIZED" }));
     expect(mockPrisma.wishlistItem.updateMany).not.toHaveBeenCalled();
   });
 
-  test("never includes the ordered date in public item data", async () => {
+  test("never includes order tracking in public item data", async () => {
     const row = {
       ...product,
       orderedAt: new Date(),
+      orderNumber: "112-345",
+      arrivedAt: new Date(),
       fileStorageObjectId: null,
     };
     mockPrisma.wishlistItem.findMany.mockImplementation(
@@ -1087,11 +1151,19 @@ describe("ordered products", () => {
     const { items } = await getPublicWishlist();
 
     const args = mockPrisma.wishlistItem.findMany.mock.calls[0]?.[0];
-    expect(args.select).not.toHaveProperty("orderedAt");
     expect(items[0]).toMatchObject({ id: "item-1", title: "Heat lamp" });
-    expect(items[0]).not.toHaveProperty("orderedAt");
+    for (const field of ["orderedAt", "orderNumber", "arrivedAt"]) {
+      expect(args.select).not.toHaveProperty(field);
+      expect(items[0]).not.toHaveProperty(field);
+    }
     expectTypeOf<PublicWishlist["items"][number]>().not.toHaveProperty(
       "orderedAt",
+    );
+    expectTypeOf<PublicWishlist["items"][number]>().not.toHaveProperty(
+      "orderNumber",
+    );
+    expectTypeOf<PublicWishlist["items"][number]>().not.toHaveProperty(
+      "arrivedAt",
     );
   });
 });

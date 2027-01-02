@@ -179,6 +179,28 @@ const categoryInput = z.object({
   sortOrder: z.number().int().optional(),
 });
 
+// Keeps updatedAt, so products stay in place in the fulfillment list. Returns
+// whether a product matched.
+async function updateOrderTracking(
+  where: Prisma.WishlistItemWhereInput & { id: string },
+  data: Pick<
+    Prisma.WishlistItemUpdateManyMutationInput,
+    "orderedAt" | "orderNumber" | "arrivedAt"
+  >,
+) {
+  const item = await prisma.wishlistItem.findUnique({
+    where: { id: where.id },
+    select: { updatedAt: true },
+  });
+  if (!item) return false;
+
+  const { count } = await prisma.wishlistItem.updateMany({
+    where: { ...where, itemType: "PRODUCT" },
+    data: { ...data, updatedAt: item.updatedAt },
+  });
+  return count > 0;
+}
+
 const permittedProcedure = protectedProcedure.use(
   createCheckPermissionMiddleware(permissions.manageWishlist),
 );
@@ -595,23 +617,54 @@ export const adminWishlistRouter = router({
     .input(z.object({ id: z.string(), ordered: z.boolean() }))
     .mutation(async ({ input }) => {
       const orderedAt = input.ordered ? new Date() : null;
-      const item = await prisma.wishlistItem.findUnique({
-        where: { id: input.id },
-        select: { updatedAt: true },
-      });
-      const { count } = item
-        ? await prisma.wishlistItem.updateMany({
-            where: { id: input.id, itemType: "PRODUCT" },
-            data: { orderedAt, updatedAt: item.updatedAt },
-          })
-        : { count: 0 };
-      if (count === 0) {
+      const updated = await updateOrderTracking(
+        { id: input.id },
+        // An item that is no longer ordered can't have arrived either
+        input.ordered ? { orderedAt } : { orderedAt, arrivedAt: null },
+      );
+      if (!updated) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Only products can be marked as ordered",
         });
       }
       return { orderedAt };
+    }),
+
+  setOrderNumber: permittedProcedure
+    .input(
+      z.object({ id: z.string(), orderNumber: z.string().trim().max(100) }),
+    )
+    .mutation(async ({ input }) => {
+      const orderNumber = input.orderNumber || null;
+      const updated = await updateOrderTracking(
+        { id: input.id, orderedAt: { not: null } },
+        { orderNumber },
+      );
+      if (!updated) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Only ordered products can have an order number",
+        });
+      }
+      return { orderNumber };
+    }),
+
+  setArrived: permittedProcedure
+    .input(z.object({ id: z.string(), arrived: z.boolean() }))
+    .mutation(async ({ input }) => {
+      const arrivedAt = input.arrived ? new Date() : null;
+      const updated = await updateOrderTracking(
+        { id: input.id, orderedAt: { not: null } },
+        { arrivedAt },
+      );
+      if (!updated) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Only ordered products can be marked as arrived",
+        });
+      }
+      return { arrivedAt };
     }),
 
   adminGetFundedItemMessages: permittedProcedure.query(async () => {
